@@ -18,7 +18,7 @@ There are no packages for Steam, Google Play or Apple Game Center yet. See [Plat
 - `IAchievementRequirement`: Something the player has to do. It decides which events count, and updates the progress.
 - `IAchievementProgressEvent`: Something that happened in the game, such as defeating an enemy.
 - `IAchievementDefinitionProvider`: Provides the achievements that are configured for the game.
-- `IAchievementProgressRepository`: Saves progress on the player's device.
+- `IAchievementProgressRepository`: Saves the progress of players, such as to files on their device.
 - `IAchievementPlatform`: Connects a platform such as Steam. It's optional.
 - `IAchievementPlatformDescriptor`: Describes a platform, so that it's only created when the game is running on it.
 
@@ -189,13 +189,13 @@ services.AddAchievementPlatform<GooglePlayPlatformDescriptor>();
 
 - Only the chosen platform is created, so the others don't have to work on the device. SDKs that can't be compiled for a device
   still have to be left out of that build.
-- If the chosen platform isn't registered or can't be created, an error is logged and progress is only saved on the device.
+- If the chosen platform isn't registered or can't be created, an error is logged and progress isn't sent anywhere.
 - Only achievements with an id for the platform in `ExternalIds` are tracked. Without a platform, all of them are.
-- Progress is saved on the device first, and sent to the platform in one update when the session ends. Completed achievements are
-  sent right away, so that the player sees them when they earn them.
+- Progress is saved to the repository first, and sent to the platform in one update when the session ends. Completed achievements
+  are sent right away, so that the player sees them when they earn them.
 - If an update fails, an `AchievementSyncFailedEvent` is raised and it's tried again later, such as when the next session starts.
-- If the platform can't be reached when a session starts, that session is only saved on the device.
-- An achievement that's completed on the platform is also completed on the device.
+- If the platform can't be reached when a session starts, that session is only saved to the repository.
+- An achievement that's completed on the platform is also completed in the repository.
 - A warning is logged if an achievement can't be unlocked because the platform doesn't have its prerequisite.
 
 If several players share a device, register an `IAchievementPlatformProvider` to choose the platform for each player. Otherwise,
@@ -233,7 +233,7 @@ The platform is chosen when the game starts:
 | An export with the custom feature `steam` | Steam |
 | Android | Google Play |
 | iOS | Apple Game Center |
-| Anywhere else | None, so progress is only saved on the device |
+| Anywhere else | None, so progress is only saved to the repository |
 
 To choose it yourself, such as for another store or to use Steam in the editor, set the option:
 

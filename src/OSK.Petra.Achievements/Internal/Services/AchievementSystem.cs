@@ -216,7 +216,7 @@ internal partial class AchievementSystem(IAchievementDefinitionProvider definiti
 
     #region Logging
 
-    [LoggerMessage(eventId: 1, level: LogLevel.Warning, "The achievement platform {platformName} is not available, so achievements are only saved locally for this session. Error: {error}")]
+    [LoggerMessage(eventId: 1, level: LogLevel.Warning, "The achievement platform {platformName} is not available, so achievements aren't sent to it during this session. Error: {error}")]
     private static partial void LogPlatformUnavailableWarning(ILogger logger, AchievementPlatformName platformName, string error);
 
     [LoggerMessage(eventId: 2, level: LogLevel.Warning, "Achievement {achievementName} ({achievementId}) can't be unlocked, because its prerequisite {prerequisiteId} is not available in this session. Check that it has an id for the current platform.")]

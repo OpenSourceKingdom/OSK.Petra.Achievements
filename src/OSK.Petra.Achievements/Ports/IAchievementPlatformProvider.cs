@@ -8,7 +8,7 @@ namespace OSK.Petra.Achievements.Ports;
 /// <remarks>
 /// 💡Notes:
 /// <list type="bullet">
-/// <item>By default, every player uses the platform from <see cref="Options.AchievementOptions.Platform"/>, or only saves locally if it isn't set.</item>
+/// <item>By default, every player uses the platform from <see cref="Options.AchievementOptions.Platform"/>, or none if it isn't set.</item>
 /// <item>If the game has several local players, register your own. Otherwise they all update the achievements of whoever is signed in to the platform.</item>
 /// </list>
 /// </remarks>
@@ -19,6 +19,6 @@ public interface IAchievementPlatformProvider
     /// Gets the platform for a player.
     /// </summary>
     /// <param name="playerId">The player a session is being started for.</param>
-    /// <returns>The platform, or null to only save the player's achievements locally.</returns>
+    /// <returns>The platform, or null if the player's achievements aren't sent to one.</returns>
     IAchievementPlatform? GetPlatform(string playerId);
 }

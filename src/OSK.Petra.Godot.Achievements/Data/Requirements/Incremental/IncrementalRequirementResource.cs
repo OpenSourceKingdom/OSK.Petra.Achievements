@@ -23,7 +23,7 @@ public partial class IncrementalRequirementResource : AchievementRequirementReso
     #region Variables
 
     [Export]
-    private int _initivalValue;
+    private int _initialValue;
 
     [Export]
     private int _completionValue;
@@ -40,7 +40,7 @@ public partial class IncrementalRequirementResource : AchievementRequirementReso
         => new IncrementalProgress()
         {
             RequirementId = Id,
-            CurrentValue = _initivalValue,
+            CurrentValue = _initialValue,
             TargetValue = _completionValue
         };
 

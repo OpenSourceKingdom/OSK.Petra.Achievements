@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace OSK.Petra.Achievements.Ports;
 
 /// <summary>
-/// Stores the progress of players on their device.
+/// Saves the progress of players, such as to files on their device.
 /// </summary>
 [HexagonalIntegration(HexagonalIntegrationType.LibraryProvided, HexagonalIntegrationType.ConsumerOptional, HexagonalIntegrationType.IntegrationOptional)]
 public interface IAchievementProgressRepository

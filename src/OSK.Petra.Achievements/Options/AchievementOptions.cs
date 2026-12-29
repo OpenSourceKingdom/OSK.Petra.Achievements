@@ -8,7 +8,7 @@ namespace OSK.Petra.Achievements.Options;
 public class AchievementOptions
 {
     /// <summary>
-    /// The platform that the game is running on, or null to only save achievements locally.
+    /// The platform that the game is running on, or null if achievements aren't sent to one.
     /// </summary>
     public AchievementPlatformName? Platform { get; set; }
 }

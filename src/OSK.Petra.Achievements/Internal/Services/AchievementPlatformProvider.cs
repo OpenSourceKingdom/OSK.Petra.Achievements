@@ -73,10 +73,10 @@ internal partial class AchievementPlatformProvider(IEnumerable<IAchievementPlatf
 
     #region Logging
 
-    [LoggerMessage(eventId: 1, level: LogLevel.Error, "The achievement platform {platformName} is not registered, so achievements are only saved locally.")]
+    [LoggerMessage(eventId: 1, level: LogLevel.Error, "The achievement platform {platformName} is not registered, so achievements aren't sent to it.")]
     private static partial void LogPlatformNotRegisteredError(ILogger logger, AchievementPlatformName platformName);
 
-    [LoggerMessage(eventId: 2, level: LogLevel.Error, "The achievement platform {platformName} could not be created, so achievements are only saved locally.")]
+    [LoggerMessage(eventId: 2, level: LogLevel.Error, "The achievement platform {platformName} could not be created, so achievements aren't sent to it.")]
     private static partial void LogPlatformCreationFailedError(ILogger logger, Exception exception, AchievementPlatformName platformName);
 
     #endregion

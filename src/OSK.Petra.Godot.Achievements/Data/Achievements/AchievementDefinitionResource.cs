@@ -35,7 +35,7 @@ public partial class AchievementDefinitionResource : Resource, IAchievementDefin
     private AchievementDefinitionResource[] _prerequisiteAchievements { get; set; }
 
     [Export]
-    private AchievementPlatformIdResource[] _ahievementPlatformExternalIds { get; set; }
+    private AchievementPlatformIdResource[] _achievementPlatformExternalIds { get; set; }
 
     [Export]
     private AchievementRequirementResource[] _requirements { get; set; }
@@ -120,7 +120,7 @@ public partial class AchievementDefinitionResource : Resource, IAchievementDefin
     public ICollection<IAchievementRequirement> Requirements => _requirements ?? [];
 
     /// <inheritdoc/>
-    public Dictionary<AchievementPlatformName, string> ExternalIds => _ahievementPlatformExternalIds?.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id) ?? [];
+    public Dictionary<AchievementPlatformName, string> ExternalIds => _achievementPlatformExternalIds?.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id) ?? [];
 
     #endregion
 

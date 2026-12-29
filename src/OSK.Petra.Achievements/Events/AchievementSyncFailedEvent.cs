@@ -5,7 +5,7 @@ using OSK.Petra.Achievements.Models;
 namespace OSK.Petra.Achievements.Events;
 
 /// <summary>
-/// The platform couldn't be updated. The progress is saved locally, and it's tried again later.
+/// The platform couldn't be updated. The progress is still saved, and it's tried again later.
 /// </summary>
 public class AchievementSyncFailedEvent(IReadOnlyCollection<AchievementStatePair> achievements, Output output): IAchievementSystemEvent
 {
