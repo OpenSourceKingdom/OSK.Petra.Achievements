@@ -1,4 +1,5 @@
 using System;
+using OSK.Petra.Achievements.Internal;
 
 namespace OSK.Petra.Achievements.Models;
 
@@ -18,10 +19,12 @@ public readonly struct IncrementalProgress : IAchievementProgress
 
     public bool IsComplete => CurrentValue >= TargetValue;
 
-    public float GetProgressionPercentage(int decimals = 2)
-        => TargetValue is 0
-            ? 0
-            : MathF.Round((float)CurrentValue / TargetValue, decimals);
+    public float GetProgress(int decimals = 2)
+        => IsComplete
+            ? 1
+            : TargetValue <= 0
+                ? 0
+                : ProgressRounding.RoundDownIncomplete((decimal)CurrentValue / TargetValue, decimals);
 
     #endregion
 }

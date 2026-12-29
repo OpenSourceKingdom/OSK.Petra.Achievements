@@ -75,7 +75,7 @@ public partial class GodotAchievement : Resource, IAchievement
         }
     }
 
-    public ICollection<Guid> PrerequisiteAchievementIds => _prerequisiteAchievements.Select(achievement => achievement.Id).ToArray();
+    public ICollection<Guid> PrerequisiteAchievementIds => _prerequisiteAchievements?.Select(achievement => achievement.Id).ToArray() ?? [];
 
     public Guid Id
     {
@@ -89,7 +89,7 @@ public partial class GodotAchievement : Resource, IAchievement
         }
     }
 
-    public ICollection<IAchievementRequirement> Requirements => _requirements;
+    public ICollection<IAchievementRequirement> Requirements => _requirements ?? [];
 
     public Dictionary<AchievementPlatformName, string> ExternalIds => _ahievementPlatformExternalIds.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id);
 

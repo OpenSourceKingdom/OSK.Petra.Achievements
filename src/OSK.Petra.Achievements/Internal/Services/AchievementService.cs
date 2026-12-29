@@ -1,6 +1,9 @@
+using Microsoft.Extensions.Logging;
 using OSK.Operations.Outputs;
 using OSK.Operations.Outputs.Models;
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,9 +13,54 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements.Internal.Services;
 
-internal class AchievementService(IAchievementSessionHandler sessionHandler, IServiceProvider services) : IAchievementService
+internal partial class AchievementService(IAchievementProvider achievementProvider, IAchievementProgressRepository repository, IServiceProvider services,
+    ILogger<AchievementService> logger) : IAchievementService
 {
+    #region Variables
+
+    // A player without a session yet is one that's still being started
+    private readonly ConcurrentDictionary<string, AchievementSession?> _sessions = new();
+
+    #endregion
+
     #region IAchievementService
+
+    public async Task<Output<IAchievementSession>> StartSessionAsync(string playerId, IAchievementPlatform? platform = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+        {
+            throw new ArgumentException("A player id is required.", nameof(playerId));
+        }
+        if (!_sessions.TryAdd(playerId, null))
+        {
+            return Out.DuplicateData<IAchievementSession>($"Player {playerId} already has an active achievement session.");
+        }
+
+        var started = false;
+        try
+        {
+            var createOutput = await CreateSessionAsync(playerId, platform, cancellationToken);
+            if (!createOutput.IsSuccessful)
+            {
+                return createOutput.As<IAchievementSession>();
+            }
+
+            var session = createOutput.Data;
+            await session.SyncAsync(cancellationToken);
+
+            _sessions[playerId] = session;
+            started = true;
+
+            return Out.Success<IAchievementSession>(session);
+        }
+        finally
+        {
+            if (!started)
+            {
+                _sessions.TryRemove(playerId, out _);
+            }
+        }
+    }
 
     public async ValueTask<Output> ProcessEventAsync(IAchievementProgressEvent achievementEvent, CancellationToken cancellationToken = default)
     {
@@ -21,44 +69,135 @@ internal class AchievementService(IAchievementSessionHandler sessionHandler, ISe
             throw new ArgumentNullException(nameof(achievementEvent));
         }
 
-        return await PageHelper.ExecuteAsync(
-            async (skip, take, ct) => await sessionHandler.GetAchievementDetailsByEventAsync(achievementEvent, skip, take, cancellationToken),
-            async (achievementStatePairs, ct) =>
+        var result = Out.Success();
+        foreach (var session in _sessions.Values)
+        {
+            if (session is null or { IsActive: false })
             {
-                foreach (var pair in achievementStatePairs)
-                {
-                    if (pair.ProgressionState.CompletedTime.HasValue || !pair.ProgressionState.Unlocked)
-                    {
-                        continue;
-                    }
+                continue;
+            }
 
-                    var completedRequirements = pair.ProgressionState.Progressions.Values.Count(progress => progress.IsComplete);
-                    var context = new AchievementProgressionContext(achievementEvent, services);
-                    foreach (var requirement in pair.Achievement.Requirements)
-                    {
-                        var currentProgress = pair.ProgressionState.Progressions.TryGetValue(requirement.Id, out var progress)
-                            ? progress
-                            : requirement.GetInitialProgressState();
+            var output = await session.ProcessEventAsync(achievementEvent, cancellationToken);
+            if (result.IsSuccessful)
+            {
+                result = output;
+            }
+        }
 
-                        context.AchievementProgresses[requirement.Id] = currentProgress;
-                        requirement.ProcessEvent(context);
-
-                        if (!currentProgress.IsComplete && context.AchievementProgresses[requirement.Id].IsComplete)
-                        {
-                            completedRequirements++;
-                        }
-                    }
-
-                    var updateProgressOutput = await sessionHandler.UpdateProgressAsync(pair.Achievement.Id, context.AchievementProgresses.Values, cancellationToken);
-                    if (!updateProgressOutput.IsSuccessful)
-                    {
-                        return updateProgressOutput;
-                    }
-                }
-
-                return Out.Success();
-            }, cancellationToken: cancellationToken);
+        return result;
     }
+
+    #endregion
+
+    #region Helpers
+
+    private async Task<Output<AchievementSession>> CreateSessionAsync(string playerId, IAchievementPlatform? platform, CancellationToken cancellationToken)
+    {
+        var achievementsOutput = await PageHelper.ExecuteAsync<IAchievement, IAchievement>(
+            (skip, take, ct) => achievementProvider.GetAchievementsAsync(skip, take, ct),
+            (page, _) => Task.FromResult(Out.Success<ICollection<IAchievement>>([.. page])),
+            cancellationToken: cancellationToken);
+        if (!achievementsOutput.IsSuccessful)
+        {
+            return achievementsOutput.As<AchievementSession>();
+        }
+
+        var savedOutput = await repository.GetProgressAsync(playerId, cancellationToken);
+        if (!savedOutput.IsSuccessful)
+        {
+            return savedOutput.As<AchievementSession>();
+        }
+
+        IAchievement[] achievements = [.. achievementsOutput.Data];
+        IReadOnlyCollection<AchievementProgressionState> platformStates = [];
+        if (platform is not null)
+        {
+            var platformOutput = await GetPlatformProgressAsync(platform, achievements, cancellationToken);
+            if (platformOutput.IsSuccessful)
+            {
+                platformStates = platformOutput.Data;
+            }
+            else
+            {
+                LogPlatformUnavailableWarning(logger, platform.Name, platformOutput.GetErrorString());
+                platform = null;
+            }
+        }
+
+        var entries = CreateEntries(achievements, savedOutput.Data, platformStates, out var platformChanges);
+        if (platformChanges.Count > 0)
+        {
+            var saveOutput = await repository.SaveProgressAsync(playerId, platformChanges, cancellationToken);
+            if (!saveOutput.IsSuccessful)
+            {
+                return saveOutput.As<AchievementSession>();
+            }
+        }
+
+        return Out.Success(new AchievementSession(playerId, entries, repository, platform, services, logger, () => _sessions.TryRemove(playerId, out _)));
+    }
+
+    private static async Task<Output<IReadOnlyCollection<AchievementProgressionState>>> GetPlatformProgressAsync(IAchievementPlatform platform,
+        IReadOnlyCollection<IAchievement> achievements, CancellationToken cancellationToken)
+    {
+        var initializeOutput = await platform.InitializeAsync(cancellationToken);
+        return initializeOutput.IsSuccessful
+            ? await platform.GetProgressAsync(achievements, cancellationToken)
+            : initializeOutput.As<IReadOnlyCollection<AchievementProgressionState>>();
+    }
+
+    private static List<AchievementEntry> CreateEntries(IAchievement[] achievements, IReadOnlyCollection<AchievementProgressionState> savedStates,
+        IReadOnlyCollection<AchievementProgressionState> platformStates, out List<AchievementProgressionState> platformChanges)
+    {
+        var savedLookup = savedStates.ToDictionary(state => state.AchievementId);
+        var platformLookup = platformStates.ToDictionary(state => state.AchievementId);
+        var completedIds = savedStates.Concat(platformStates)
+            .Where(state => state.CompletedTime.HasValue)
+            .Select(state => state.AchievementId)
+            .ToHashSet();
+
+        platformChanges = [];
+        var entries = new List<AchievementEntry>();
+        foreach (var achievement in achievements)
+        {
+            var savedState = savedLookup.GetValueOrDefault(achievement.Id);
+            var platformState = platformLookup.GetValueOrDefault(achievement.Id);
+
+            // Local progress is newer than the platform's, so the platform's is only used on a new device
+            var progressState = savedState ?? platformState;
+            var isCompletedByPlatform = savedState?.CompletedTime is null && platformState?.CompletedTime is not null;
+
+            var state = new AchievementProgressionState
+            {
+                AchievementId = achievement.Id,
+                // The achievement or its prerequisites may have been added in an update, after the player met them
+                Unlocked = progressState?.Unlocked is true || completedIds.Contains(achievement.Id) || achievement.PrerequisiteAchievementIds.All(completedIds.Contains),
+                CompletedTime = savedState?.CompletedTime ?? platformState?.CompletedTime,
+                Progressions = achievement.Requirements.ToDictionary(requirement => requirement.Id, requirement => GetProgress(requirement, progressState)),
+                IsSyncPending = savedState?.IsSyncPending is true && !isCompletedByPlatform
+            };
+
+            entries.Add(new AchievementEntry(achievement, state));
+            if (isCompletedByPlatform || (savedState is null && platformState is not null))
+            {
+                platformChanges.Add(state);
+            }
+        }
+
+        return entries;
+    }
+
+    private static IAchievementProgress GetProgress(IAchievementRequirement requirement, AchievementProgressionState? state)
+        => state is not null && state.Progressions.TryGetValue(requirement.Id, out var progress)
+            ? requirement.RestoreProgress(progress)
+            : requirement.GetInitialProgressState();
+
+    #endregion
+
+    #region Logging
+
+    [LoggerMessage(eventId: 1, level: LogLevel.Warning, "The achievement platform {platformName} is not available, so achievements are only saved locally for this session. Error: {error}")]
+    private static partial void LogPlatformUnavailableWarning(ILogger logger, AchievementPlatformName platformName, string error);
 
     #endregion
 }

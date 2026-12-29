@@ -17,7 +17,7 @@ public interface IAchievement
 
     int Points { get; }
 
-    AchievementSessionPolicy SessionPolicy { get; }
+    AchievementSessionPolicy? SessionPolicy { get; }
 
     ICollection<Guid> PrerequisiteAchievementIds { get; }
 

@@ -1,8 +1,11 @@
 namespace OSK.Petra.Achievements.Models;
 
-public class AchievementStatePair
+/// <summary>
+/// An achievement with a player's progress towards it.
+/// </summary>
+public record AchievementStatePair
 {
-    public IAchievement Achievement { get; set; }
+    public required IAchievement Achievement { get; init; }
 
-    public AchievementProgressionState ProgressionState { get; set; }
+    public required AchievementProgressionState ProgressionState { get; init; }
 }

@@ -32,6 +32,11 @@ public partial class GodotIncrementalRequirement : GodotAchievementRequirement<I
             TargetValue = _completionValue
         };
 
+    public override IAchievementProgress RestoreProgress(IAchievementProgress savedProgress)
+        => savedProgress is IncrementalProgress progress
+            ? progress with { TargetValue = _completionValue }
+            : GetInitialProgressState();
+
     protected override void ProcessRequirement(AchievementProgressionContext context, IIncrementalAchievementEvent progressEvent, IncrementalProgress currentProgress)
     {
         if (progressEvent is null || currentProgress.IsComplete)

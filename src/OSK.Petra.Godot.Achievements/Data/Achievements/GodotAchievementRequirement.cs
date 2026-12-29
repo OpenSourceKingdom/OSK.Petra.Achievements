@@ -35,6 +35,8 @@ public abstract partial class GodotAchievementRequirement : Resource, IAchieveme
 
     public abstract IAchievementProgress GetInitialProgressState();
 
+    public virtual IAchievementProgress RestoreProgress(IAchievementProgress savedProgress) => savedProgress;
+
     public abstract bool CanProcess(IAchievementProgressEvent progressEvent);
 
     public abstract void ProcessEvent(AchievementProgressionContext context);

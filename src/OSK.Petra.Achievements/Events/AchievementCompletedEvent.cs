@@ -3,7 +3,7 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Achievements.Events;
 
-public class AchievementCompletedEvent(IAchievement achievement, DateTimeOffset completedTime): AchievementSystemEvent(achievement)
+public class AchievementCompletedEvent(AchievementStatePair statePair, DateTimeOffset completedTime): AchievementSystemEvent(statePair)
 {
     public DateTimeOffset CompletedTime => completedTime;
 }
