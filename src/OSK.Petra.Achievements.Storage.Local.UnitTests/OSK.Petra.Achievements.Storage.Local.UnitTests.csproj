@@ -19,7 +19,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\OSK.Petra.Achievements.Platforms.Local\OSK.Petra.Achievements.Platforms.Local.csproj" />
+		<ProjectReference Include="..\OSK.Petra.Achievements.Storage.Local\OSK.Petra.Achievements.Storage.Local.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

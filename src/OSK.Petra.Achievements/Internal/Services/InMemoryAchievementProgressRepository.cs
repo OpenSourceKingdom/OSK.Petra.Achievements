@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using OSK.Operations.Outputs;
 using OSK.Operations.Outputs.Models;
 using System;
@@ -10,11 +11,20 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements.Internal.Services;
 
-internal class InMemoryAchievementProgressRepository : IAchievementProgressRepository
+internal partial class InMemoryAchievementProgressRepository : IAchievementProgressRepository
 {
     #region Variables
 
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, AchievementProgressionState>> _players = new();
+
+    #endregion
+
+    #region Constructors
+
+    public InMemoryAchievementProgressRepository(ILogger<InMemoryAchievementProgressRepository> logger)
+    {
+        LogProgressNotKeptWarning(logger);
+    }
 
     #endregion
 
@@ -39,6 +49,13 @@ internal class InMemoryAchievementProgressRepository : IAchievementProgressRepos
 
         return Task.FromResult(Out.Success());
     }
+
+    #endregion
+
+    #region Logging
+
+    [LoggerMessage(eventId: 1, level: LogLevel.Warning, "Achievement progress is only kept in memory, so it's lost when the game closes. Register an IAchievementProgressRepository to keep it, such as with AddLocalAchievementStorage.")]
+    private static partial void LogProgressNotKeptWarning(ILogger logger);
 
     #endregion
 }

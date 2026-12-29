@@ -13,7 +13,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>Saves the achievement progress tracked by OSK.Petra.Achievements to files on the player's device, with a backup in case a file is damaged.</Description>
     <PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Achievement, Achievements, Trophy, Unlock, Progress, Local, Storage, Saving</PackageTags>
-    <Title>OSK.Petra.Achievements.Platforms.Local</Title>
+    <Title>OSK.Petra.Achievements.Storage.Local</Title>
   </PropertyGroup>
 
   <ItemGroup>

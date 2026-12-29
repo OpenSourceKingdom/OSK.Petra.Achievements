@@ -1,14 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OSK.Petra.Achievements.Models;
-using OSK.Petra.Achievements.Platforms.Local.Internal.Services;
-using OSK.Petra.Achievements.Platforms.Local.Options;
-using OSK.Petra.Achievements.Platforms.Local.UnitTests._Helpers;
+using OSK.Petra.Achievements.Storage.Local.Internal.Services;
+using OSK.Petra.Achievements.Storage.Local.Options;
+using OSK.Petra.Achievements.Storage.Local.UnitTests._Helpers;
 using OSK.Serialization.Json.SystemTextJson;
 using OSK.Storage.Local;
 using OSK.Storage.Local.Ports;
 
-namespace OSK.Petra.Achievements.Platforms.Local.UnitTests.Internal.Services;
+namespace OSK.Petra.Achievements.Storage.Local.UnitTests.Internal.Services;
 
 public class LocalAchievementProgressRepositoryTests : IDisposable
 {

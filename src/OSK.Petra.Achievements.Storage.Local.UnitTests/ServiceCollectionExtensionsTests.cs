@@ -3,12 +3,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
-using OSK.Petra.Achievements.Platforms.Local.Internal.Services;
-using OSK.Petra.Achievements.Platforms.Local.Options;
-using OSK.Petra.Achievements.Platforms.Local.UnitTests._Helpers;
+using OSK.Petra.Achievements.Storage.Local.Internal.Services;
+using OSK.Petra.Achievements.Storage.Local.Options;
+using OSK.Petra.Achievements.Storage.Local.UnitTests._Helpers;
 using OSK.Petra.Achievements.Ports;
 
-namespace OSK.Petra.Achievements.Platforms.Local.UnitTests;
+namespace OSK.Petra.Achievements.Storage.Local.UnitTests;
 
 public class ServiceCollectionExtensionsTests
 {

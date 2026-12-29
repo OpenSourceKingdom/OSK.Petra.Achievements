@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Moq;
 using OSK.Petra.Achievements.Internal.Services;
 using OSK.Petra.Achievements.Models;
 
@@ -7,6 +9,7 @@ public class InMemoryAchievementProgressRepositoryTests
 {
     #region Variables
 
+    private readonly Mock<ILogger<InMemoryAchievementProgressRepository>> _mockLogger;
     private readonly InMemoryAchievementProgressRepository _repository;
 
     #endregion
@@ -15,7 +18,28 @@ public class InMemoryAchievementProgressRepositoryTests
 
     public InMemoryAchievementProgressRepositoryTests()
     {
-        _repository = new InMemoryAchievementProgressRepository();
+        _mockLogger = new Mock<ILogger<InMemoryAchievementProgressRepository>>();
+        _mockLogger.Setup(logger => logger.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+
+        _repository = new InMemoryAchievementProgressRepository(_mockLogger.Object);
+    }
+
+    #endregion
+
+    #region InMemoryAchievementProgressRepository
+
+    [Fact]
+    public async Task InMemoryAchievementProgressRepository_ProgressSavedSeveralTimes_OnlyWarnsOnce()
+    {
+        // Arrange
+        var state = new AchievementProgressionState { AchievementId = Guid.NewGuid() };
+
+        // Act
+        await _repository.SaveProgressAsync("player-1", [state], TestContext.Current.CancellationToken);
+        await _repository.SaveProgressAsync("player-1", [state], TestContext.Current.CancellationToken);
+
+        // Assert
+        _mockLogger.Verify(logger => logger.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     #endregion

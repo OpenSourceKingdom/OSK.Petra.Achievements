@@ -15,11 +15,11 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using OSK.Petra.Achievements.Models;
-using OSK.Petra.Achievements.Platforms.Local.Internal.Documents;
-using OSK.Petra.Achievements.Platforms.Local.Options;
+using OSK.Petra.Achievements.Storage.Local.Internal.Documents;
+using OSK.Petra.Achievements.Storage.Local.Options;
 using OSK.Petra.Achievements.Ports;
 
-namespace OSK.Petra.Achievements.Platforms.Local.Internal.Services;
+namespace OSK.Petra.Achievements.Storage.Local.Internal.Services;
 
 internal partial class LocalAchievementProgressRepository(ILocalStorageService storageService, IOptions<LocalAchievementOptions> options,
     ILogger<LocalAchievementProgressRepository> logger) : IAchievementProgressRepository

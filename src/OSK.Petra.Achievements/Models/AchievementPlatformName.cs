@@ -22,11 +22,6 @@ public readonly struct AchievementPlatformName : IEquatable<AchievementPlatformN
     public static readonly AchievementPlatformName Unknown = "Unknown";
 
     /// <summary>
-    /// The player's own device.
-    /// </summary>
-    public static readonly AchievementPlatformName Local = "Local";
-
-    /// <summary>
     /// Steam.
     /// </summary>
     public static readonly AchievementPlatformName Steam = "Steam";

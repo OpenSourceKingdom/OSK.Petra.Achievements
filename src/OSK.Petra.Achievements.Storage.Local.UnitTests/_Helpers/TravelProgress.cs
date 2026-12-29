@@ -1,6 +1,6 @@
 using OSK.Petra.Achievements.Models;
 
-namespace OSK.Petra.Achievements.Platforms.Local.UnitTests._Helpers;
+namespace OSK.Petra.Achievements.Storage.Local.UnitTests._Helpers;
 
 /// <summary>
 /// What <see cref="DistanceProgress"/> would look like after it was renamed.

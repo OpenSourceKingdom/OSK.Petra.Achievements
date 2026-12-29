@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
     /// <remarks>
     /// 💡Notes:
     /// <list type="bullet">
-    /// <item>The default repository only keeps progress in memory, so it's lost when the game closes. Register your own to store it.</item>
+    /// <item>The default repository only keeps progress in memory, so it's lost when the game closes, and a warning is logged. Register your own to store it.</item>
     /// <item>An <see cref="IAchievementDefinitionProvider"/> and logging must also be registered. The system is a singleton, so the provider and repository should be as well.</item>
     /// <item>To send achievements to a platform, set <see cref="AchievementOptions.Platform"/> and register it with <see cref="AddAchievementPlatform{TDescriptor}"/>. To choose one for each player, register an <see cref="IAchievementPlatformProvider"/>.</item>
     /// </list>

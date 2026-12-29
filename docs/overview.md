@@ -5,7 +5,7 @@
 | Package | What it contains |
 |---|---|
 | `OSK.Petra.Achievements` | The engine-agnostic achievement system |
-| `OSK.Petra.Achievements.Platforms.Local` | Saves progress to files on the player's device |
+| `OSK.Petra.Achievements.Storage.Local` | Saves progress to files on the player's device |
 | `OSK.Petra.Godot.Achievements` | Resources and nodes to configure achievements in Godot |
 
 There are no packages for Steam, Google Play or Apple Game Center yet. See [Platforms](#platforms) for how to connect one.
@@ -151,8 +151,8 @@ Set a `MilestoneInterval` of 10%, 25% or 50% to raise an `AchievementMilestoneRe
 
 ## Saving progress
 
-Without a repository, progress is only kept in memory and is lost when the game closes. `AddLocalAchievementStorage` saves a file
-for each player:
+Without a repository, progress is only kept in memory and is lost when the game closes. A warning is logged when that's the case.
+`AddLocalAchievementStorage` saves a file for each player:
 
 - A file is only replaced once the new one is complete, and the previous version is kept as a backup. The backup is used if the
   file is damaged.

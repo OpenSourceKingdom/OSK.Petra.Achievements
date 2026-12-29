@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using OSK.Petra.Achievements.Models;
 
-namespace OSK.Petra.Achievements.Platforms.Local.Options;
+namespace OSK.Petra.Achievements.Storage.Local.Options;
 
 /// <summary>
 /// Options for saving achievement progress to files.

@@ -1,6 +1,6 @@
 using OSK.Petra.Achievements.Models;
 
-namespace OSK.Petra.Achievements.Platforms.Local.UnitTests._Helpers;
+namespace OSK.Petra.Achievements.Storage.Local.UnitTests._Helpers;
 
 public record DistanceProgress(Guid RequirementId, double Meters, string[] Places) : IAchievementProgress
 {
