@@ -6,29 +6,42 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Godot.Achievements.Data.Achievements;
 
+/// <summary>
+/// An achievement that's configured in the inspector.
+/// </summary>
+/// <remarks>
+/// 💡Notes:
+/// <list type="bullet">
+/// <item>The ids of the achievement and its requirements are created automatically. They identify saved progress, so don't change them once the game is released.</item>
+/// <item>Duplicating the resource also copies its ids. Clear them on the copy, so that new ones are created.</item>
+/// </list>
+/// </remarks>
 [Tool]
 [GlobalClass]
-public partial class GodotAchievement : Resource, IAchievement
+public partial class AchievementResource : Resource, IAchievement
 {
     #region Variables
 
     [Export]
     private string _id { get; set; }
 
+    /// <summary>
+    /// The image for the game's UI.
+    /// </summary>
     [Export]
     public Texture2D Icon { get; set; }
 
     [Export]
-    private GodotAchievement[] _prerequisiteAchievements { get; set; }
+    private AchievementResource[] _prerequisiteAchievements { get; set; }
 
     [Export]
-    private GodotAchievementPlatformId[] _ahievementPlatformExternalIds { get; set; }
+    private AchievementPlatformIdResource[] _ahievementPlatformExternalIds { get; set; }
 
     [Export]
-    private GodotAchievementRequirement[] _requirements { get; set; }
+    private AchievementRequirementResource[] _requirements { get; set; }
 
     [Export]
-    private GodotAchievementSessionPolicy AchievementSessionPolicy { get; set; }
+    private AchievementSessionPolicyResource AchievementSessionPolicy { get; set; }
 
 
     private AchievementSessionPolicy _sessionPolicy;
@@ -38,25 +51,34 @@ public partial class GodotAchievement : Resource, IAchievement
 
     #region IAchievement
 
+    /// <inheritdoc/>
     [Export]
     public string Category { get; set; }
 
+    /// <inheritdoc/>
     [Export]
     public string Name { get; set; }
 
+    /// <summary>
+    /// What players are told about the achievement.
+    /// </summary>
     [Export]
     public string Description { get; set; }
 
+    /// <inheritdoc/>
     [Export]
     public int Points { get; set; }
 
 
+    /// <inheritdoc/>
     [Export]
     public AchievementVisibility Visibility { get; set; }
 
+    /// <inheritdoc/>
     [Export]
     public AchievementMilestoneInterval MilestoneInterval { get; set; }
 
+    /// <inheritdoc/>
     public AchievementSessionPolicy SessionPolicy
     {
         get
@@ -78,8 +100,10 @@ public partial class GodotAchievement : Resource, IAchievement
         }
     }
 
+    /// <inheritdoc/>
     public ICollection<Guid> PrerequisiteAchievementIds => _prerequisiteAchievements?.Select(achievement => achievement.Id).ToArray() ?? [];
 
+    /// <inheritdoc/>
     public Guid Id
     {
         get
@@ -92,15 +116,20 @@ public partial class GodotAchievement : Resource, IAchievement
         }
     }
 
+    /// <inheritdoc/>
     public ICollection<IAchievementRequirement> Requirements => _requirements ?? [];
 
+    /// <inheritdoc/>
     public Dictionary<AchievementPlatformName, string> ExternalIds => _ahievementPlatformExternalIds?.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id) ?? [];
 
     #endregion
 
     #region Constructors
 
-    public GodotAchievement()
+    /// <summary>
+    /// Creates an achievement, with a new id if it doesn't have one.
+    /// </summary>
+    public AchievementResource()
     {
         CallDeferred(nameof(Initialize));
     }
@@ -109,12 +138,12 @@ public partial class GodotAchievement : Resource, IAchievement
 
     #region Helpers
 
-    private AchievementPlatformName GetPlatformName(GodotAchievementPlatformName name)
+    private AchievementPlatformName GetPlatformName(AchievementPlatformOption name)
         => name switch
         {
-            GodotAchievementPlatformName.AppleGameCenter => AchievementPlatformName.AppleGameCenter,
-            GodotAchievementPlatformName.GooglePlay => AchievementPlatformName.GooglePlay,
-            GodotAchievementPlatformName.Steam => AchievementPlatformName.Steam,
+            AchievementPlatformOption.AppleGameCenter => AchievementPlatformName.AppleGameCenter,
+            AchievementPlatformOption.GooglePlay => AchievementPlatformName.GooglePlay,
+            AchievementPlatformOption.Steam => AchievementPlatformName.Steam,
             _ => AchievementPlatformName.Unknown
         };
 

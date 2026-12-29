@@ -4,6 +4,9 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Achievements.Platforms.Local.Options;
 
+/// <summary>
+/// Options for saving achievement progress to files.
+/// </summary>
 public class LocalAchievementOptions
 {
     #region Variables

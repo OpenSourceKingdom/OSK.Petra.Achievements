@@ -8,6 +8,9 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements.Platforms.Local;
 
+/// <summary>
+/// Registers the local achievement storage.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>

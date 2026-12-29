@@ -13,8 +13,14 @@ namespace OSK.Petra.Achievements.Models;
 /// </remarks>
 public interface IAchievementProgress
 {
+    /// <summary>
+    /// The requirement that the progress is for.
+    /// </summary>
     Guid RequirementId { get; }
 
+    /// <summary>
+    /// Whether the requirement is met.
+    /// </summary>
     bool IsComplete { get; }
 
     /// <summary>

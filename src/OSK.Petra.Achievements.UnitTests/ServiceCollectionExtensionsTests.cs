@@ -26,15 +26,15 @@ public class ServiceCollectionExtensionsTests
 
     #endregion
 
-    #region AddAchievements
+    #region AddAchievementSystem
 
     [Fact]
-    public void AddAchievements_NoRepositoryRegistered_ResolvesSystemWithInMemoryRepository()
+    public void AddAchievementSystem_NoRepositoryRegistered_ResolvesSystemWithInMemoryRepository()
     {
         // Arrange
 
         // Act
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Assert
         using var provider = _services.BuildServiceProvider(validateScopes: true);
@@ -43,14 +43,14 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddAchievements_RepositoryRegistered_KeepsIt()
+    public void AddAchievementSystem_RepositoryRegistered_KeepsIt()
     {
         // Arrange
         var repository = Mock.Of<IAchievementProgressRepository>();
         _services.AddSingleton(repository);
 
         // Act
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Assert
         using var provider = _services.BuildServiceProvider();
@@ -58,14 +58,14 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddAchievements_PlatformRegistered_ProvidesItForPlayers()
+    public void AddAchievementSystem_PlatformRegistered_ProvidesItForPlayers()
     {
         // Arrange
         var platform = Mock.Of<IAchievementPlatform>();
         _services.AddSingleton(platform);
 
         // Act
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Assert
         using var provider = _services.BuildServiceProvider();
@@ -73,12 +73,12 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddAchievements_NoPlatformRegistered_ProvidesNoPlatform()
+    public void AddAchievementSystem_NoPlatformRegistered_ProvidesNoPlatform()
     {
         // Arrange
 
         // Act
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Assert
         using var provider = _services.BuildServiceProvider();
@@ -86,14 +86,14 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddAchievements_PlatformProviderRegistered_KeepsIt()
+    public void AddAchievementSystem_PlatformProviderRegistered_KeepsIt()
     {
         // Arrange
         var platformProvider = Mock.Of<IAchievementPlatformProvider>();
         _services.AddSingleton(platformProvider);
 
         // Act
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Assert
         using var provider = _services.BuildServiceProvider();

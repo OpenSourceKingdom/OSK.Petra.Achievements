@@ -10,17 +10,22 @@ using OSK.Petra.Godot.Achievements.Data.Achievements;
 
 namespace OSK.Petra.Godot.Achievements.Scripts;
 
-public partial class GodotAchievementProvider : Node, IAchievementProvider
+/// <summary>
+/// Provides the achievements that are configured in the inspector.
+/// </summary>
+[GlobalClass]
+public partial class AchievementProvider : Node, IAchievementProvider
 {
     #region Variables
 
     [Export]
-    private GodotAchievementInformation _achievementInformation;
+    private AchievementInformationResource _achievementInformation;
 
     #endregion
 
     #region IAchievementProvider
 
+    /// <inheritdoc/>
     public Task<PaginatedOutput<IAchievement>> GetAchievementsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default)
     {
         var achievements = _achievementInformation.Achievements;

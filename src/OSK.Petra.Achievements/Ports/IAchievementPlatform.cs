@@ -11,6 +11,9 @@ namespace OSK.Petra.Achievements.Ports;
 /// </summary>
 public interface IAchievementPlatform
 {
+    /// <summary>
+    /// The name that's used to find each achievement's id in <see cref="IAchievement.ExternalIds"/>.
+    /// </summary>
     AchievementPlatformName Name { get; }
 
     /// <summary>

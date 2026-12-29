@@ -5,6 +5,9 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements;
 
+/// <summary>
+/// Registers the achievement system.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
@@ -18,7 +21,7 @@ public static class ServiceCollectionExtensions
     /// <item>To send achievements to a platform, register an <see cref="IAchievementPlatform"/>. To choose one for each player, register an <see cref="IAchievementPlatformProvider"/>.</item>
     /// </list>
     /// </remarks>
-    public static IServiceCollection AddAchievements(this IServiceCollection services)
+    public static IServiceCollection AddAchievementSystem(this IServiceCollection services)
     {
         services.TryAddSingleton<IAchievementSystem, AchievementSystem>();
         services.TryAddSingleton<IAchievementProgressRepository, InMemoryAchievementProgressRepository>();

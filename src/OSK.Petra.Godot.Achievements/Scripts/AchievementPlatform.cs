@@ -9,10 +9,10 @@ using OSK.Petra.Achievements.Ports;
 namespace OSK.Petra.Godot.Achievements.Scripts;
 
 /// <summary>
-/// The base for a platform that's added to a <see cref="GodotAchievementPlatformProvider"/>.
+/// The base for a platform that's added to a <see cref="AchievementPlatformProvider"/>.
 /// </summary>
 [GlobalClass]
-public abstract partial class GodotAchievementPlatform : Node, IAchievementPlatform
+public abstract partial class AchievementPlatform : Node, IAchievementPlatform
 {
     #region Variables
 

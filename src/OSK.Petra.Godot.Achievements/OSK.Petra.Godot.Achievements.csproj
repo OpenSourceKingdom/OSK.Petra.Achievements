@@ -3,8 +3,8 @@
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
 
-		<Description>Provides the Godot integration for OSK.Petra.Achievements</Description>
-		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Achievement, Achievements, Trophy, Unlock, Progress, Godot</PackageTags>
+		<Description>Provides the Godot integration for OSK.Petra.Achievements, with resources and nodes to configure achievements, requirements and platforms in the inspector</Description>
+		<PackageTags>OpenSourceKingdom, OpenSource, Petra, Game, Framework, Suite, Tool, Achievement, Achievements, Trophy, Unlock, Progress, Milestone, Godot</PackageTags>
 		<Title>OSK.Petra.Godot.Achievements</Title>
 		<Authors>BlankDev117</Authors>
 		<PackageReadmeFile>README.md</PackageReadmeFile>

@@ -35,7 +35,7 @@ public class ServiceCollectionExtensionsTests
     public void AddLocalAchievementStorage_AfterAchievements_ReplacesInMemoryRepository()
     {
         // Arrange
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
 
         // Act
         _services.AddLocalAchievementStorage("saves");
@@ -54,7 +54,7 @@ public class ServiceCollectionExtensionsTests
         _services.AddLocalAchievementStorage("saves");
 
         // Assert
-        _services.AddAchievements();
+        _services.AddAchievementSystem();
         using var provider = _services.BuildServiceProvider(validateScopes: true);
         Assert.IsType<LocalAchievementProgressRepository>(provider.GetRequiredService<IAchievementProgressRepository>());
     }

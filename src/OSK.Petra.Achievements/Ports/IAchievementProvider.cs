@@ -10,5 +10,19 @@ namespace OSK.Petra.Achievements.Ports;
 /// </summary>
 public interface IAchievementProvider
 {
+    /// <summary>
+    /// Gets a page of achievements.
+    /// </summary>
+    /// <remarks>
+    /// 💡Notes:
+    /// <list type="bullet">
+    /// <item>Every page is loaded each time a session starts.</item>
+    /// <item>Include achievements that aren't on every platform. The system leaves out the ones that the current platform doesn't have.</item>
+    /// </list>
+    /// </remarks>
+    /// <param name="skip">The number of achievements to skip.</param>
+    /// <param name="take">The most achievements to return.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The page, or an error that stops the session from starting.</returns>
     Task<PaginatedOutput<IAchievement>> GetAchievementsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default);
 }

@@ -30,10 +30,13 @@ public interface IAchievementSession : IAsyncDisposable
     /// </remarks>
     event Action<IAchievementSystemEvent>? OnAchievementEvent;
 
+    /// <summary>
+    /// The player that progress is loaded and saved for.
+    /// </summary>
     string PlayerId { get; }
 
     /// <summary>
-    /// Gets every achievement with the player's current progress, including ones that are locked or secret.
+    /// Gets every achievement in the session with the player's current progress, including ones that are locked or secret.
     /// </summary>
     IReadOnlyCollection<AchievementStatePair> GetAchievements();
 

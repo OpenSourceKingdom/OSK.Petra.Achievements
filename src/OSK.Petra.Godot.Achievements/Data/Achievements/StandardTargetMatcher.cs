@@ -6,6 +6,16 @@ using OSK.Petra.Achievements.Events;
 
 namespace OSK.Petra.Godot.Achievements.Data.Achievements;
 
+/// <summary>
+/// Matches targets that are listed, or that have at least one of the listed tags.
+/// </summary>
+/// <remarks>
+/// 💡Notes:
+/// <list type="bullet">
+/// <item>Listed targets have to be resources that implement <see cref="IAchievementTargetDescriptor"/>. Any others are ignored.</item>
+/// <item>Nothing matches if both lists are empty.</item>
+/// </list>
+/// </remarks>
 [GlobalClass]
 [Tool]
 public partial class StandardTargetMatcher: AchievementTargetMatcher
@@ -25,6 +35,9 @@ public partial class StandardTargetMatcher: AchievementTargetMatcher
 
     #region Godot Overrides
 
+    /// <summary>
+    /// Creates a matcher.
+    /// </summary>
     public StandardTargetMatcher()
     {
         CallDeferred(nameof(Initialize));
@@ -34,6 +47,7 @@ public partial class StandardTargetMatcher: AchievementTargetMatcher
 
     #region AchievementTargetMatcher Overrides
 
+    /// <inheritdoc/>
     public override bool MatchesTarget(IAchievementTarget target)
     {
         if (target is null)

@@ -5,7 +5,13 @@ namespace OSK.Petra.Achievements.Models;
 /// </summary>
 public record AchievementStatePair
 {
+    /// <summary>
+    /// The achievement as it's configured in the game.
+    /// </summary>
     public required IAchievement Achievement { get; init; }
 
+    /// <summary>
+    /// The player's progress.
+    /// </summary>
     public required AchievementProgressionState ProgressionState { get; init; }
 }

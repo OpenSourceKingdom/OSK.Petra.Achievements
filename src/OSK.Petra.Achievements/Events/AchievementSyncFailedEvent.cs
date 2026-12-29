@@ -8,5 +8,8 @@ namespace OSK.Petra.Achievements.Events;
 /// </summary>
 public class AchievementSyncFailedEvent(AchievementStatePair statePair, Output output): AchievementSystemEvent(statePair)
 {
+    /// <summary>
+    /// The error from the platform.
+    /// </summary>
     public Output Output => output;
 }

@@ -5,9 +5,18 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Godot.Achievements.Data.Achievements;
 
+/// <summary>
+/// The base for requirements that are configured in the inspector.
+/// </summary>
+/// <remarks>
+/// 💡Notes:
+/// <list type="bullet">
+/// <item>Extend <see cref="AchievementRequirementResource{TProgressEvent, TProgress}"/> instead for requirements with a single type of event and progress.</item>
+/// </list>
+/// </remarks>
 [Tool]
 [GlobalClass]
-public abstract partial class GodotAchievementRequirement : Resource, IAchievementRequirement
+public abstract partial class AchievementRequirementResource : Resource, IAchievementRequirement
 {
     #region Variables
 
@@ -20,6 +29,7 @@ public abstract partial class GodotAchievementRequirement : Resource, IAchieveme
 
     #region IAchievementRequirement
 
+    /// <inheritdoc/>
     public Guid Id
     {
         get
@@ -33,19 +43,26 @@ public abstract partial class GodotAchievementRequirement : Resource, IAchieveme
         }
     }
 
+    /// <inheritdoc/>
     public abstract IAchievementProgress GetInitialProgressState();
 
+    /// <inheritdoc/>
     public virtual IAchievementProgress RestoreProgress(IAchievementProgress savedProgress) => savedProgress;
 
+    /// <inheritdoc/>
     public abstract bool CanProcess(IAchievementProgressEvent progressEvent);
 
+    /// <inheritdoc/>
     public abstract void ProcessEvent(AchievementProgressionContext context);
 
     #endregion
 
     #region Constructors
 
-    public GodotAchievementRequirement()
+    /// <summary>
+    /// Creates a requirement, with a new id if it doesn't have one.
+    /// </summary>
+    public AchievementRequirementResource()
     {
         CallDeferred(nameof(Initialize));
     }
@@ -54,6 +71,9 @@ public abstract partial class GodotAchievementRequirement : Resource, IAchieveme
 
     #region Helpers
 
+    /// <summary>
+    /// Prepares the requirement after Godot has loaded it. Call the base method when overriding this, because it sets the id.
+    /// </summary>
     protected virtual void Initialize()
     {
         if (string.IsNullOrWhiteSpace(_id))

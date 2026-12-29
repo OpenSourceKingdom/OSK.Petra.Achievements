@@ -493,6 +493,21 @@ public class AchievementSessionTests
         Assert.NotNull(_savedStates[second.Id].CompletedTime);
     }
 
+    [Fact]
+    public async Task EndAsync_PolicyWithoutPersistenceMode_KeepsPartialProgress()
+    {
+        // Arrange
+        var policy = new AchievementSessionPolicy { CompletionBehavior = AchievementSessionCompletionBehavior.OnSuccess };
+        var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)) { SessionPolicy = policy });
+        await ProcessAsync();
+
+        // Act
+        await _session.EndAsync(AchievementSessionResult.Succeeded, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(1, GetValue(_savedStates[achievement.Id]));
+    }
+
     [Theory]
     [InlineData(AchievementSessionPersistenceMode.Always, AchievementSessionResult.Succeeded, 1)]
     [InlineData(AchievementSessionPersistenceMode.Always, AchievementSessionResult.Failed, 0)]

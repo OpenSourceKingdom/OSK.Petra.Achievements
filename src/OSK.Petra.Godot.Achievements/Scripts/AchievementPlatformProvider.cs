@@ -15,12 +15,12 @@ namespace OSK.Petra.Godot.Achievements.Scripts;
 /// </list>
 /// </remarks>
 [GlobalClass]
-public partial class GodotAchievementPlatformProvider : Node, IAchievementPlatformProvider
+public partial class AchievementPlatformProvider : Node, IAchievementPlatformProvider
 {
     #region Variables
 
     [Export]
-    private GodotAchievementPlatform[] _platforms;
+    private AchievementPlatform[] _platforms;
 
     #endregion
 

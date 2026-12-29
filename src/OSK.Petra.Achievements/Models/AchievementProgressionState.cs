@@ -12,10 +12,19 @@ public record AchievementProgressionState
 {
     #region Variables
 
+    /// <summary>
+    /// The achievement that the state is for.
+    /// </summary>
     public required Guid AchievementId { get; init; }
 
+    /// <summary>
+    /// Whether the prerequisites are completed, so that progress counts. This doesn't mean the achievement is completed.
+    /// </summary>
     public bool Unlocked { get; init; }
 
+    /// <summary>
+    /// When the achievement was completed, or null if it isn't yet.
+    /// </summary>
     public DateTimeOffset? CompletedTime { get; init; }
 
     /// <summary>
