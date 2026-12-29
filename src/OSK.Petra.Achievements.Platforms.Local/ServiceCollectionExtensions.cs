@@ -20,7 +20,6 @@ public static class ServiceCollectionExtensions
 
         services.Configure(options);
         services.TryAddTransient<IAchievementPlatform, LocalAchievementPlatform>();
-        services.TryAddTransient<IAchievementProgresssRepository, LocalAchievementProgressRepository>();
 
         return services;
     }

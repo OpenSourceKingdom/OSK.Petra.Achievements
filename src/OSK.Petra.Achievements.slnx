@@ -1,5 +1,9 @@
 <Solution>
   <Project Path="OSK.Petra.Godot.Achievements/OSK.Petra.Godot.Achievements.csproj" />
   <Project Path="OSK.Petra.Achievements/OSK.Petra.Achievements.csproj" />
+  <Folder Name="/Platforms/" />
+  <Folder Name="/Platforms/Local/">
+    <Project Path="OSK.Petra.Achievements.Platforms.Local/OSK.Petra.Achievements.Platforms.Local.csproj" />
+  </Folder>
   <Project Path="OSK.Petra.Achievements.UnitTests/OSK.Petra.Achievements.UnitTests.csproj" />
 </Solution>

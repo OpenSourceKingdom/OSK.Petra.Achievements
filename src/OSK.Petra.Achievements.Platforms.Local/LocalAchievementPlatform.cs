@@ -50,7 +50,7 @@ internal partial class LocalAchievementPlatform(IAchievementProgresssRepository 
     {
         var getProgressOutput = await progresssRepository.GetProgressAsync(achievement.Id, cancellationToken);
 
-        AchievementProgressionState progressionState = null;
+        AchievementProgressionState? progressionState = null;
         if (getProgressOutput.IsSuccessful)
         {
             if (getProgressOutput.Data.Unlocked)
