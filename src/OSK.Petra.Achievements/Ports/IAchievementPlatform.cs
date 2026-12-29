@@ -21,7 +21,7 @@ public interface IAchievementPlatform
     /// <summary>
     /// Gets the player's progress on the platform.
     /// </summary>
-    /// <param name="achievements">The achievements in the game.</param>
+    /// <param name="achievements">The achievements that have an id for the platform.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The states the platform has, or an error if it couldn't be reached. Leave out achievements that it has no progress for.</returns>
     Task<Output<IReadOnlyCollection<AchievementProgressionState>>> GetProgressAsync(IReadOnlyCollection<IAchievement> achievements, CancellationToken cancellationToken = default);

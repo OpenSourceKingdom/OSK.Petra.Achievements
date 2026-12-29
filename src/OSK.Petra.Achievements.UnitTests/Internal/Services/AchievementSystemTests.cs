@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using OSK.Operations.Outputs;
 using OSK.Operations.Outputs.Models;
@@ -20,6 +20,7 @@ public class AchievementSystemTests
     private readonly Mock<IAchievementProgressRepository> _mockRepository;
     private readonly Mock<IAchievementPlatform> _mockPlatform;
     private readonly Mock<IAchievementPlatformProvider> _mockPlatformProvider;
+    private readonly Mock<ILogger<AchievementSystem>> _mockLogger;
     private readonly AchievementSystem _system;
 
     #endregion
@@ -32,18 +33,21 @@ public class AchievementSystemTests
         _mockRepository = new Mock<IAchievementProgressRepository>();
         _mockPlatform = new Mock<IAchievementPlatform>();
         _mockPlatformProvider = new Mock<IAchievementPlatformProvider>();
+        _mockLogger = new Mock<ILogger<AchievementSystem>>();
+        _mockLogger.Setup(logger => logger.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
 
         _mockProvider.Setup(provider => provider.GetAchievementsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((long skip, long take, CancellationToken _) => Out.Page(_achievements.Skip((int)skip).Take((int)take), skip, take, _achievements.Count));
         _mockRepository.Setup(repository => repository.SaveProgressAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<AchievementProgressionState>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.Success());
+        _mockPlatform.Setup(platform => platform.Name).Returns(AchievementPlatformName.Steam);
         _mockPlatform.Setup(platform => platform.InitializeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Out.Success());
         _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IAchievement>(), It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.Success());
         SetupSavedStates();
         SetupPlatformStates();
 
-        _system = new AchievementSystem(_mockProvider.Object, _mockRepository.Object, _mockPlatformProvider.Object, Mock.Of<IServiceProvider>(), NullLogger<AchievementSystem>.Instance);
+        _system = new AchievementSystem(_mockProvider.Object, _mockRepository.Object, _mockPlatformProvider.Object, Mock.Of<IServiceProvider>(), _mockLogger.Object);
     }
 
     #endregion
@@ -350,6 +354,86 @@ public class AchievementSystemTests
         _mockPlatform.Verify(platform => platform.InitializeAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StartSessionAsync_AchievementWithoutPlatformId_IsNotTrackedOnlineOrOffline(bool isOnline)
+    {
+        // Arrange
+        var available = AddAchievement(new TestAchievement(new TestRequirement(1)));
+        AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = [] });
+        AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = new() { [AchievementPlatformName.Steam] = "" } });
+        AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = new() { [AchievementPlatformName.GooglePlay] = "google-id" } });
+        _mockPlatform.Setup(platform => platform.InitializeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(isOnline ? Out.Success() : Out.InvalidRequest("Offline."));
+        SetupPlatform();
+
+        // Act
+        var output = await StartAsync();
+
+        // Assert
+        Assert.Same(available, Assert.Single(output.Data.GetAchievements()).Achievement);
+    }
+
+    [Fact]
+    public async Task StartSessionAsync_NoPlatform_TracksAchievementsWithoutPlatformId()
+    {
+        // Arrange
+        var achievement = AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = [] });
+
+        // Act
+        var output = await StartAsync();
+
+        // Assert
+        Assert.Same(achievement, Assert.Single(output.Data.GetAchievements()).Achievement);
+    }
+
+    [Fact]
+    public async Task StartSessionAsync_PrerequisiteWithoutPlatformId_LogsWarning()
+    {
+        // Arrange
+        var prerequisite = AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = [] });
+        AddAchievement(new TestAchievement(new TestRequirement(1)) { PrerequisiteAchievementIds = [prerequisite.Id] });
+        SetupPlatform();
+
+        // Act
+        await StartAsync();
+
+        // Assert
+        VerifyWarnings(Times.Once());
+    }
+
+    [Fact]
+    public async Task StartSessionAsync_PrerequisiteWithPlatformId_DoesNotLogWarning()
+    {
+        // Arrange
+        var prerequisite = AddAchievement(new TestAchievement(new TestRequirement(1)));
+        AddAchievement(new TestAchievement(new TestRequirement(1)) { PrerequisiteAchievementIds = [prerequisite.Id] });
+        SetupPlatform();
+
+        // Act
+        await StartAsync();
+
+        // Assert
+        VerifyWarnings(Times.Never());
+    }
+
+    [Fact]
+    public async Task StartSessionAsync_UnavailablePrerequisiteAlreadyCompleted_UnlocksWithoutWarning()
+    {
+        // Arrange
+        var prerequisite = AddAchievement(new TestAchievement(new TestRequirement(1)) { ExternalIds = [] });
+        var dependent = AddAchievement(new TestAchievement(new TestRequirement(1)) { PrerequisiteAchievementIds = [prerequisite.Id] });
+        SetupSavedStates(CreateState(prerequisite, value: 1, target: 1, completed: true));
+        SetupPlatform();
+
+        // Act
+        var output = await StartAsync();
+
+        // Assert
+        Assert.True(GetState(output, dependent).Unlocked);
+        VerifyWarnings(Times.Never());
+    }
+
     #endregion
 
     #region ProcessEventAsync
@@ -421,6 +505,9 @@ public class AchievementSystemTests
 
     private Task<Output<IAchievementSession>> StartAsync(string playerId = PlayerId)
         => _system.StartSessionAsync(playerId, TestContext.Current.CancellationToken);
+
+    private void VerifyWarnings(Times times)
+        => _mockLogger.Verify(logger => logger.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), times);
 
     private void SetupPlatform()
         => _mockPlatformProvider.Setup(provider => provider.GetPlatform(PlayerId)).Returns(_mockPlatform.Object);

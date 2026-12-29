@@ -250,6 +250,7 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
         foreach (var (entry, state, shouldSave) in changesToApply)
         {
             var previousState = entry.Current;
+            var previousSavedState = entry.Saved;
             entry.Current = state;
             if (shouldSave)
             {
@@ -264,6 +265,13 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
             if (!ReferenceEquals(previousState.Progressions, state.Progressions))
             {
                 events.Add(new AchievementProgressUpdatedEvent(pair));
+            }
+
+            // Progress that isn't saved can still be lost when the session ends, so it would be misleading to announce it
+            var milestone = GetMilestone(entry.Achievement, state);
+            if (shouldSave && !state.CompletedTime.HasValue && milestone > GetMilestone(entry.Achievement, previousSavedState))
+            {
+                events.Add(new AchievementMilestoneReachedEvent(pair, milestone));
             }
             if (state.CompletedTime.HasValue)
             {
@@ -354,6 +362,18 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
 
     private static AchievementStatePair CreatePair(AchievementEntry entry, AchievementProgressionState state)
         => new() { Achievement = entry.Achievement, ProgressionState = state };
+
+    private static int GetMilestone(IAchievement achievement, AchievementProgressionState state)
+    {
+        var interval = (int)achievement.MilestoneInterval;
+        if (interval is 0 || achievement.Visibility is AchievementVisibility.Secret)
+        {
+            return 0;
+        }
+
+        var percentage = (int)Math.Round(state.GetProgress() * 100);
+        return percentage / interval * interval;
+    }
 
     private static bool IsInProgress(AchievementEntry entry)
         => entry.Current.Unlocked && !entry.Current.CompletedTime.HasValue;

@@ -72,7 +72,7 @@ public class LocalAchievementProgressRepositoryTests : IDisposable
     public async Task GetProgressAsync_CustomProgressType_ReturnsItsValues()
     {
         // Arrange
-        _options.AddProgressType<DistanceProgress>("distance");
+        _options.AddProgressType<DistanceProgress>();
         await SaveAsync(CreateState(new DistanceProgress(Guid.NewGuid(), 12.5, ["cave", "forest"])));
 
         // Act
@@ -82,6 +82,23 @@ public class LocalAchievementProgressRepositoryTests : IDisposable
         var progress = Assert.IsType<DistanceProgress>(Assert.Single(output.Data).Progressions.Values.Single());
         Assert.Equal(12.5, progress.Meters);
         Assert.Equal(["cave", "forest"], progress.Places);
+    }
+
+    [Fact]
+    public async Task GetProgressAsync_ProgressTypeRenamedSinceSave_ReturnsItsValues()
+    {
+        // Arrange
+        _options.AddProgressType<DistanceProgress>();
+        await SaveAsync(CreateState(new DistanceProgress(Guid.NewGuid(), 12.5, [])));
+        _options.ProgressTypes.Remove("DistanceProgress");
+        _options.AddProgressType<TravelProgress>("DistanceProgress");
+
+        // Act
+        var output = await _repository.GetProgressAsync(PlayerId, TestContext.Current.CancellationToken);
+
+        // Assert
+        var progress = Assert.IsType<TravelProgress>(Assert.Single(output.Data).Progressions.Values.Single());
+        Assert.Equal(12.5, progress.Meters);
     }
 
     [Fact]

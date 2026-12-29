@@ -108,9 +108,11 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
             return savedOutput.As<AchievementSession>();
         }
 
-        IAchievement[] achievements = [.. achievementsOutput.Data];
-        IReadOnlyCollection<AchievementProgressionState> platformStates = [];
         var platform = platformProvider.GetPlatform(playerId);
+        IAchievement[] achievements = platform is null
+            ? [.. achievementsOutput.Data]
+            : [.. achievementsOutput.Data.Where(achievement => IsAvailable(achievement, platform.Name))];
+        IReadOnlyCollection<AchievementProgressionState> platformStates = [];
         if (platform is not null)
         {
             var platformOutput = await GetPlatformProgressAsync(platform, achievements, cancellationToken);
@@ -126,6 +128,7 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
         }
 
         var entries = CreateEntries(achievements, savedOutput.Data, platformStates, out var platformChanges);
+        LogMissingPrerequisites(entries);
         if (platformChanges.Count > 0)
         {
             var saveOutput = await repository.SaveProgressAsync(playerId, platformChanges, cancellationToken);
@@ -137,6 +140,22 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
 
         return Out.Success(new AchievementSession(playerId, entries, repository, platform, services, logger, () => _sessions.TryRemove(playerId, out _)));
     }
+
+    private void LogMissingPrerequisites(List<AchievementEntry> entries)
+    {
+        var trackedIds = entries.Select(entry => entry.Achievement.Id).ToHashSet();
+        foreach (var entry in entries.Where(entry => !entry.Current.Unlocked))
+        {
+            foreach (var prerequisiteId in entry.Achievement.PrerequisiteAchievementIds.Where(id => !trackedIds.Contains(id)))
+            {
+                LogMissingPrerequisiteWarning(logger, entry.Achievement.Name, entry.Achievement.Id, prerequisiteId);
+            }
+        }
+    }
+
+    // Checking the ids instead of asking the platform also works while the player is offline
+    private static bool IsAvailable(IAchievement achievement, AchievementPlatformName platformName)
+        => achievement.ExternalIds.TryGetValue(platformName, out var externalId) && !string.IsNullOrWhiteSpace(externalId);
 
     private static async Task<Output<IReadOnlyCollection<AchievementProgressionState>>> GetPlatformProgressAsync(IAchievementPlatform platform,
         IReadOnlyCollection<IAchievement> achievements, CancellationToken cancellationToken)
@@ -199,6 +218,9 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
 
     [LoggerMessage(eventId: 1, level: LogLevel.Warning, "The achievement platform {platformName} is not available, so achievements are only saved locally for this session. Error: {error}")]
     private static partial void LogPlatformUnavailableWarning(ILogger logger, AchievementPlatformName platformName, string error);
+
+    [LoggerMessage(eventId: 2, level: LogLevel.Warning, "Achievement {achievementName} ({achievementId}) can't be unlocked, because its prerequisite {prerequisiteId} is not available in this session. Check that it has an id for the current platform.")]
+    private static partial void LogMissingPrerequisiteWarning(ILogger logger, string achievementName, Guid achievementId, Guid prerequisiteId);
 
     #endregion
 }

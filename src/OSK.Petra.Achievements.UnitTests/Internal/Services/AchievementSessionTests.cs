@@ -327,6 +327,80 @@ public class AchievementSessionTests
         Assert.Empty(_savedStates);
     }
 
+    [Theory]
+    [InlineData(AchievementMilestoneInterval.None, new int[0])]
+    [InlineData(AchievementMilestoneInterval.TenPercent, new[] { 10, 20, 30, 40, 50, 60, 70, 80, 90 })]
+    [InlineData(AchievementMilestoneInterval.TwentyFivePercent, new[] { 25, 50, 75 })]
+    [InlineData(AchievementMilestoneInterval.FiftyPercent, new[] { 50 })]
+    public async Task ProcessEventAsync_MilestoneInterval_RaisesEachMilestoneOnceBeforeCompletion(AchievementMilestoneInterval interval, int[] expectedPercentages)
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(40)) { MilestoneInterval = interval });
+
+        // Act
+        for (var i = 0; i < 40; i++)
+        {
+            await ProcessAsync();
+        }
+
+        // Assert
+        Assert.Equal(expectedPercentages, _events.OfType<AchievementMilestoneReachedEvent>().Select(e => e.Percentage));
+        Assert.Single(_events.OfType<AchievementCompletedEvent>());
+    }
+
+    [Fact]
+    public async Task ProcessEventAsync_SeveralMilestonesPassedAtOnce_RaisesOnlyTheHighest()
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(1), new TestRequirement(3), new TestRequirement(1, target: "boss")) { MilestoneInterval = AchievementMilestoneInterval.TenPercent });
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        Assert.Equal(40, Assert.Single(_events.OfType<AchievementMilestoneReachedEvent>()).Percentage);
+    }
+
+    [Fact]
+    public async Task ProcessEventAsync_SecretAchievement_DoesNotRaiseMilestones()
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(2)) { MilestoneInterval = AchievementMilestoneInterval.FiftyPercent, Visibility = AchievementVisibility.Secret });
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        Assert.IsType<AchievementProgressUpdatedEvent>(Assert.Single(_events));
+    }
+
+    [Fact]
+    public async Task ProcessEventAsync_StartsPastMilestone_DoesNotRaiseItAgain()
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(1000, initialValue: 600)) { MilestoneInterval = AchievementMilestoneInterval.FiftyPercent });
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        Assert.IsType<AchievementProgressUpdatedEvent>(Assert.Single(_events));
+    }
+
+    [Theory]
+    [InlineData(AchievementSessionCompletionBehavior.OnSuccess, AchievementSessionPersistenceMode.Always)]
+    [InlineData(AchievementSessionCompletionBehavior.Immediate, AchievementSessionPersistenceMode.PerSession)]
+    public async Task ProcessEventAsync_ProgressCanStillBeLost_DoesNotRaiseMilestones(AchievementSessionCompletionBehavior behavior, AchievementSessionPersistenceMode mode)
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(2)) { MilestoneInterval = AchievementMilestoneInterval.FiftyPercent, SessionPolicy = CreatePolicy(behavior, mode) });
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        Assert.IsType<AchievementProgressUpdatedEvent>(Assert.Single(_events));
+    }
     #endregion
 
     #region GetAchievements
@@ -496,6 +570,26 @@ public class AchievementSessionTests
         // Assert
         Assert.Equal(OutputStatus.InvalidRequest, output.StatusCode.Status);
         _mockOnEnded.Verify(onEnded => onEnded(), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(AchievementSessionResult.Succeeded, new[] { 40 })]
+    [InlineData(AchievementSessionResult.Failed, new int[0])]
+    [InlineData(AchievementSessionResult.Abandoned, new int[0])]
+    public async Task EndAsync_SeveralMilestonesPassedInSession_RaisesHighestOnceIfProgressCounts(AchievementSessionResult result, int[] expectedPercentages)
+    {
+        // Arrange
+        AddAchievement(new TestAchievement(new TestRequirement(10, initialValue: 1)) { MilestoneInterval = AchievementMilestoneInterval.TenPercent, SessionPolicy = CreatePolicy(AchievementSessionCompletionBehavior.OnSuccess) });
+        for (var i = 0; i < 3; i++)
+        {
+            await ProcessAsync();
+        }
+
+        // Act
+        await _session.EndAsync(result, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expectedPercentages, _events.OfType<AchievementMilestoneReachedEvent>().Select(e => e.Percentage));
     }
 
     #endregion

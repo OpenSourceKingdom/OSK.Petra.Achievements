@@ -54,6 +54,9 @@ public partial class GodotAchievement : Resource, IAchievement
     [Export]
     public AchievementVisibility Visibility { get; set; }
 
+    [Export]
+    public AchievementMilestoneInterval MilestoneInterval { get; set; }
+
     public AchievementSessionPolicy SessionPolicy
     {
         get
@@ -91,7 +94,7 @@ public partial class GodotAchievement : Resource, IAchievement
 
     public ICollection<IAchievementRequirement> Requirements => _requirements ?? [];
 
-    public Dictionary<AchievementPlatformName, string> ExternalIds => _ahievementPlatformExternalIds.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id);
+    public Dictionary<AchievementPlatformName, string> ExternalIds => _ahievementPlatformExternalIds?.ToDictionary(platformId => GetPlatformName(platformId.PlatformName), platformId => platformId.Id) ?? [];
 
     #endregion
 

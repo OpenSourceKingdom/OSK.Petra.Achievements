@@ -8,15 +8,17 @@ public class TestAchievement(params TestRequirement[] requirements) : IAchieveme
 
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    public Dictionary<AchievementPlatformName, string> ExternalIds { get; } = [];
+    public Dictionary<AchievementPlatformName, string> ExternalIds { get; init; } = new() { [AchievementPlatformName.Steam] = "steam-id" };
 
-    public AchievementVisibility Visibility => AchievementVisibility.Visible;
+    public AchievementVisibility Visibility { get; init; }
 
     public string Category => "Test";
 
     public string Name => "Test Achievement";
 
     public int Points => 0;
+
+    public AchievementMilestoneInterval MilestoneInterval { get; init; }
 
     public AchievementSessionPolicy? SessionPolicy { get; init; }
 

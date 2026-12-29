@@ -17,6 +17,11 @@ public interface IAchievement
 
     int Points { get; }
 
+    /// <summary>
+    /// How often progress is signalled with an <see cref="Events.AchievementMilestoneReachedEvent"/>. This is ignored for secret achievements.
+    /// </summary>
+    AchievementMilestoneInterval MilestoneInterval { get; }
+
     AchievementSessionPolicy? SessionPolicy { get; }
 
     ICollection<Guid> PrerequisiteAchievementIds { get; }

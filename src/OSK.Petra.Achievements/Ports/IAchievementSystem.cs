@@ -20,7 +20,7 @@ public interface IAchievementSystem
     /// <item>A player can only have one active session at a time.</item>
     /// <item>Players who should earn achievements together can share one session, but it's only saved for the player it was started with.</item>
     /// <item>If the platform can't be reached, the session is only saved locally. The platform is updated the next time the player starts a session.</item>
-    /// <item>The platform comes from <see cref="IAchievementPlatformProvider"/>.</item>
+    /// <item>The platform comes from <see cref="IAchievementPlatformProvider"/>. Only achievements with an id for it are tracked, or all of them if there's no platform.</item>
     /// </list>
     /// </remarks>
     /// <param name="playerId">Identifies the player whose progress is loaded and saved.</param>

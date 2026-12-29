@@ -29,16 +29,16 @@ public class LocalAchievementOptions
     /// 💡Notes:
     /// <list type="bullet">
     /// <item>The type is written with System.Text.Json, so its values must be public properties that can be set by it.</item>
-    /// <item>Keep the name the same once the game is released, because it's how saved progress is matched to the type.</item>
+    /// <item>If the class is renamed after the game is released, use its old name here so that existing saves can still be loaded.</item>
     /// </list>
     /// </remarks>
     /// <typeparam name="TProgress">The type of progress.</typeparam>
-    /// <param name="name">A unique name for the type in the save file.</param>
+    /// <param name="name">A unique name for the type in the save file, or null to use the name of the class.</param>
     /// <returns>The same options, for chaining.</returns>
-    public LocalAchievementOptions AddProgressType<TProgress>(string name)
+    public LocalAchievementOptions AddProgressType<TProgress>(string? name = null)
         where TProgress : IAchievementProgress
     {
-        ProgressTypes.Add(name, typeof(TProgress));
+        ProgressTypes.Add(name ?? typeof(TProgress).Name, typeof(TProgress));
         return this;
     }
 
