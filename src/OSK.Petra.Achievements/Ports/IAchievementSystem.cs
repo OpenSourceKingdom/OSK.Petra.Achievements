@@ -9,7 +9,7 @@ namespace OSK.Petra.Achievements.Ports;
 /// <summary>
 /// The entry point for tracking achievements.
 /// </summary>
-public interface IAchievementService
+public interface IAchievementSystem
 {
     /// <summary>
     /// Loads a player's achievements and starts tracking them.
@@ -19,14 +19,14 @@ public interface IAchievementService
     /// <list type="bullet">
     /// <item>A player can only have one active session at a time.</item>
     /// <item>Players who should earn achievements together can share one session, but it's only saved for the player it was started with.</item>
-    /// <item>If the platform can't be reached, the session is only saved locally. The platform is updated the next time a session is started with it.</item>
+    /// <item>If the platform can't be reached, the session is only saved locally. The platform is updated the next time the player starts a session.</item>
+    /// <item>The platform comes from <see cref="IAchievementPlatformProvider"/>.</item>
     /// </list>
     /// </remarks>
     /// <param name="playerId">Identifies the player whose progress is loaded and saved.</param>
-    /// <param name="platform">The platform the player is signed in to, or null to only save locally.</param>
     /// <param name="cancellationToken">Cancels starting the session.</param>
     /// <returns>The session, or an error if the player already has one or their progress couldn't be loaded.</returns>
-    Task<Output<IAchievementSession>> StartSessionAsync(string playerId, IAchievementPlatform? platform = null, CancellationToken cancellationToken = default);
+    Task<Output<IAchievementSession>> StartSessionAsync(string playerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates the achievements of every active session for something that happened in the game.

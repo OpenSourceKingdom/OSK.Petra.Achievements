@@ -8,19 +8,21 @@ namespace OSK.Petra.Achievements;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IAchievementService"/> and a default <see cref="IAchievementProgressRepository"/>.
+    /// Registers <see cref="IAchievementSystem"/> and a default <see cref="IAchievementProgressRepository"/>.
     /// </summary>
     /// <remarks>
     /// 💡Notes:
     /// <list type="bullet">
     /// <item>The default repository only keeps progress in memory, so it's lost when the game closes. Register your own to store it.</item>
-    /// <item>An <see cref="IAchievementProvider"/> and logging must also be registered. The service is a singleton, so the provider and repository should be as well.</item>
+    /// <item>An <see cref="IAchievementProvider"/> and logging must also be registered. The system is a singleton, so the provider, repository and platform should be as well.</item>
+    /// <item>To send achievements to a platform, register an <see cref="IAchievementPlatform"/>. To choose one for each player, register an <see cref="IAchievementPlatformProvider"/>.</item>
     /// </list>
     /// </remarks>
     public static IServiceCollection AddAchievements(this IServiceCollection services)
     {
-        services.TryAddSingleton<IAchievementService, AchievementService>();
+        services.TryAddSingleton<IAchievementSystem, AchievementSystem>();
         services.TryAddSingleton<IAchievementProgressRepository, InMemoryAchievementProgressRepository>();
+        services.TryAddSingleton<IAchievementPlatformProvider, AchievementPlatformProvider>();
 
         return services;
     }

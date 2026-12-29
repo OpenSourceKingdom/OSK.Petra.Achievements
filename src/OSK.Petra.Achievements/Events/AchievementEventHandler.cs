@@ -11,8 +11,8 @@ public class AchievementEventHandler : MessageRecipient<IAchievementProgressEven
 
     protected override async Task ReceiveAsync(MessageContext context, IAchievementProgressEvent message)
     {
-        var service = context.Services.GetRequiredService<IAchievementService>();
-        await service.ProcessEventAsync(message);
+        var system = context.Services.GetRequiredService<IAchievementSystem>();
+        await system.ProcessEventAsync(message);
     }
 
     #endregion

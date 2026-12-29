@@ -29,7 +29,7 @@ public class ServiceCollectionExtensionsTests
     #region AddAchievements
 
     [Fact]
-    public void AddAchievements_NoRepositoryRegistered_ResolvesServiceWithInMemoryRepository()
+    public void AddAchievements_NoRepositoryRegistered_ResolvesSystemWithInMemoryRepository()
     {
         // Arrange
 
@@ -38,7 +38,7 @@ public class ServiceCollectionExtensionsTests
 
         // Assert
         using var provider = _services.BuildServiceProvider(validateScopes: true);
-        Assert.IsType<AchievementService>(provider.GetRequiredService<IAchievementService>());
+        Assert.IsType<AchievementSystem>(provider.GetRequiredService<IAchievementSystem>());
         Assert.IsType<InMemoryAchievementProgressRepository>(provider.GetRequiredService<IAchievementProgressRepository>());
     }
 
@@ -55,6 +55,49 @@ public class ServiceCollectionExtensionsTests
         // Assert
         using var provider = _services.BuildServiceProvider();
         Assert.Same(repository, provider.GetRequiredService<IAchievementProgressRepository>());
+    }
+
+    [Fact]
+    public void AddAchievements_PlatformRegistered_ProvidesItForPlayers()
+    {
+        // Arrange
+        var platform = Mock.Of<IAchievementPlatform>();
+        _services.AddSingleton(platform);
+
+        // Act
+        _services.AddAchievements();
+
+        // Assert
+        using var provider = _services.BuildServiceProvider();
+        Assert.Same(platform, provider.GetRequiredService<IAchievementPlatformProvider>().GetPlatform("player-1"));
+    }
+
+    [Fact]
+    public void AddAchievements_NoPlatformRegistered_ProvidesNoPlatform()
+    {
+        // Arrange
+
+        // Act
+        _services.AddAchievements();
+
+        // Assert
+        using var provider = _services.BuildServiceProvider();
+        Assert.Null(provider.GetRequiredService<IAchievementPlatformProvider>().GetPlatform("player-1"));
+    }
+
+    [Fact]
+    public void AddAchievements_PlatformProviderRegistered_KeepsIt()
+    {
+        // Arrange
+        var platformProvider = Mock.Of<IAchievementPlatformProvider>();
+        _services.AddSingleton(platformProvider);
+
+        // Act
+        _services.AddAchievements();
+
+        // Assert
+        using var provider = _services.BuildServiceProvider();
+        Assert.Same(platformProvider, provider.GetRequiredService<IAchievementPlatformProvider>());
     }
 
     #endregion

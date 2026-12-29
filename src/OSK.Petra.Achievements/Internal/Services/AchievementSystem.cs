@@ -13,8 +13,8 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements.Internal.Services;
 
-internal partial class AchievementService(IAchievementProvider achievementProvider, IAchievementProgressRepository repository, IServiceProvider services,
-    ILogger<AchievementService> logger) : IAchievementService
+internal partial class AchievementSystem(IAchievementProvider achievementProvider, IAchievementProgressRepository repository,
+    IAchievementPlatformProvider platformProvider, IServiceProvider services, ILogger<AchievementSystem> logger) : IAchievementSystem
 {
     #region Variables
 
@@ -23,9 +23,9 @@ internal partial class AchievementService(IAchievementProvider achievementProvid
 
     #endregion
 
-    #region IAchievementService
+    #region IAchievementSystem
 
-    public async Task<Output<IAchievementSession>> StartSessionAsync(string playerId, IAchievementPlatform? platform = null, CancellationToken cancellationToken = default)
+    public async Task<Output<IAchievementSession>> StartSessionAsync(string playerId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(playerId))
         {
@@ -39,7 +39,7 @@ internal partial class AchievementService(IAchievementProvider achievementProvid
         var started = false;
         try
         {
-            var createOutput = await CreateSessionAsync(playerId, platform, cancellationToken);
+            var createOutput = await CreateSessionAsync(playerId, cancellationToken);
             if (!createOutput.IsSuccessful)
             {
                 return createOutput.As<IAchievementSession>();
@@ -91,7 +91,7 @@ internal partial class AchievementService(IAchievementProvider achievementProvid
 
     #region Helpers
 
-    private async Task<Output<AchievementSession>> CreateSessionAsync(string playerId, IAchievementPlatform? platform, CancellationToken cancellationToken)
+    private async Task<Output<AchievementSession>> CreateSessionAsync(string playerId, CancellationToken cancellationToken)
     {
         var achievementsOutput = await PageHelper.ExecuteAsync<IAchievement, IAchievement>(
             (skip, take, ct) => achievementProvider.GetAchievementsAsync(skip, take, ct),
@@ -110,6 +110,7 @@ internal partial class AchievementService(IAchievementProvider achievementProvid
 
         IAchievement[] achievements = [.. achievementsOutput.Data];
         IReadOnlyCollection<AchievementProgressionState> platformStates = [];
+        var platform = platformProvider.GetPlatform(playerId);
         if (platform is not null)
         {
             var platformOutput = await GetPlatformProgressAsync(platform, achievements, cancellationToken);

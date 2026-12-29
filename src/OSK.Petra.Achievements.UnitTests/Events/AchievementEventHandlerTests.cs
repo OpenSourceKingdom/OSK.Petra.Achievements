@@ -11,7 +11,7 @@ public class AchievementEventHandlerTests
 {
     #region Variables
 
-    private readonly Mock<IAchievementService> _mockService;
+    private readonly Mock<IAchievementSystem> _mockSystem;
     private readonly Mock<IServiceProvider> _mockServiceProvider;
     private readonly AchievementEventHandler _handler;
 
@@ -21,10 +21,10 @@ public class AchievementEventHandlerTests
 
     public AchievementEventHandlerTests()
     {
-        _mockService = new Mock<IAchievementService>();
-        _mockService.Setup(service => service.ProcessEventAsync(It.IsAny<IAchievementProgressEvent>(), It.IsAny<CancellationToken>())).ReturnsAsync(Out.Success());
+        _mockSystem = new Mock<IAchievementSystem>();
+        _mockSystem.Setup(system => system.ProcessEventAsync(It.IsAny<IAchievementProgressEvent>(), It.IsAny<CancellationToken>())).ReturnsAsync(Out.Success());
         _mockServiceProvider = new Mock<IServiceProvider>();
-        _mockServiceProvider.Setup(provider => provider.GetService(typeof(IAchievementService))).Returns(_mockService.Object);
+        _mockServiceProvider.Setup(provider => provider.GetService(typeof(IAchievementSystem))).Returns(_mockSystem.Object);
 
         _handler = new AchievementEventHandler();
     }
@@ -34,7 +34,7 @@ public class AchievementEventHandlerTests
     #region ReceiveAsync
 
     [Fact]
-    public async Task ReceiveAsync_ProgressEvent_SendsItToTheService()
+    public async Task ReceiveAsync_ProgressEvent_SendsItToTheSystem()
     {
         // Arrange
         var progressEvent = new TestProgressEvent();
@@ -43,7 +43,7 @@ public class AchievementEventHandlerTests
         await _handler.ReceiveAsync(new MessageContext(progressEvent, _mockServiceProvider.Object));
 
         // Assert
-        _mockService.Verify(service => service.ProcessEventAsync(progressEvent, It.IsAny<CancellationToken>()), Times.Once);
+        _mockSystem.Verify(system => system.ProcessEventAsync(progressEvent, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     #endregion

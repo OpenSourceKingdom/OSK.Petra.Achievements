@@ -9,7 +9,7 @@ using OSK.Petra.Achievements.UnitTests._Helpers;
 
 namespace OSK.Petra.Achievements.UnitTests.Internal.Services;
 
-public class AchievementServiceTests
+public class AchievementSystemTests
 {
     #region Variables
 
@@ -19,17 +19,19 @@ public class AchievementServiceTests
     private readonly Mock<IAchievementProvider> _mockProvider;
     private readonly Mock<IAchievementProgressRepository> _mockRepository;
     private readonly Mock<IAchievementPlatform> _mockPlatform;
-    private readonly AchievementService _service;
+    private readonly Mock<IAchievementPlatformProvider> _mockPlatformProvider;
+    private readonly AchievementSystem _system;
 
     #endregion
 
     #region Constructors
 
-    public AchievementServiceTests()
+    public AchievementSystemTests()
     {
         _mockProvider = new Mock<IAchievementProvider>();
         _mockRepository = new Mock<IAchievementProgressRepository>();
         _mockPlatform = new Mock<IAchievementPlatform>();
+        _mockPlatformProvider = new Mock<IAchievementPlatformProvider>();
 
         _mockProvider.Setup(provider => provider.GetAchievementsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((long skip, long take, CancellationToken _) => Out.Page(_achievements.Skip((int)skip).Take((int)take), skip, take, _achievements.Count));
@@ -41,7 +43,7 @@ public class AchievementServiceTests
         SetupSavedStates();
         SetupPlatformStates();
 
-        _service = new AchievementService(_mockProvider.Object, _mockRepository.Object, Mock.Of<IServiceProvider>(), NullLogger<AchievementService>.Instance);
+        _system = new AchievementSystem(_mockProvider.Object, _mockRepository.Object, _mockPlatformProvider.Object, Mock.Of<IServiceProvider>(), NullLogger<AchievementSystem>.Instance);
     }
 
     #endregion
@@ -225,9 +227,10 @@ public class AchievementServiceTests
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)));
         SetupSavedStates(CreateState(achievement, value: 2, target: 5, pending: true));
         SetupPlatformStates(CreateState(achievement, value: 5, target: 5, completed: true));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.NotNull(GetState(output, achievement).CompletedTime);
@@ -241,9 +244,10 @@ public class AchievementServiceTests
         // Arrange
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)));
         SetupPlatformStates(CreateState(achievement, value: 3, target: 5));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.Equal(3, GetValue(GetState(output, achievement)));
@@ -256,9 +260,10 @@ public class AchievementServiceTests
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)));
         SetupSavedStates(CreateState(achievement, value: 4, target: 5));
         SetupPlatformStates(CreateState(achievement, value: 3, target: 5));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.Equal(4, GetValue(GetState(output, achievement)));
@@ -272,9 +277,10 @@ public class AchievementServiceTests
         SetupPlatformStates(CreateState(achievement, value: 3, target: 5));
         _mockRepository.Setup(repository => repository.SaveProgressAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<AchievementProgressionState>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.InvalidRequest("The disk is full."));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.Equal(OutputStatus.InvalidRequest, output.StatusCode.Status);
@@ -286,9 +292,10 @@ public class AchievementServiceTests
         // Arrange
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(1)));
         SetupSavedStates(CreateState(achievement, value: 1, target: 1, completed: true, pending: true));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(achievement,
@@ -303,9 +310,10 @@ public class AchievementServiceTests
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(1)));
         SetupSavedStates(CreateState(achievement, value: 1, target: 1, completed: true, pending: true));
         _mockPlatform.Setup(platform => platform.InitializeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Out.InvalidRequest("Not signed in."));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.True(output.IsSuccessful);
@@ -319,12 +327,27 @@ public class AchievementServiceTests
         // Arrange
         _mockPlatform.Setup(platform => platform.GetProgressAsync(It.IsAny<IReadOnlyCollection<IAchievement>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.InvalidRequest<IReadOnlyCollection<AchievementProgressionState>>("Offline."));
+        SetupPlatform();
 
         // Act
-        var output = await StartAsync(platform: _mockPlatform.Object);
+        var output = await StartAsync();
 
         // Assert
         Assert.True(output.IsSuccessful);
+    }
+
+    [Fact]
+    public async Task StartSessionAsync_PlayerWithoutPlatform_DoesNotUsePlatform()
+    {
+        // Arrange
+        SetupPlatform();
+
+        // Act
+        var output = await StartAsync("player-2");
+
+        // Assert
+        Assert.True(output.IsSuccessful);
+        _mockPlatform.Verify(platform => platform.InitializeAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion
@@ -335,7 +358,7 @@ public class AchievementServiceTests
     public async Task ProcessEventAsync_NullEvent_ThrowsArgumentNullException()
     {
         // Arrange/Act/Assert
-        await Assert.ThrowsAsync<ArgumentNullException>(async () => await _service.ProcessEventAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await _system.ProcessEventAsync(null!, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -345,7 +368,7 @@ public class AchievementServiceTests
         AddAchievement(new TestAchievement(new TestRequirement(1)));
 
         // Act
-        var output = await _service.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
+        var output = await _system.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(output.IsSuccessful);
@@ -361,7 +384,7 @@ public class AchievementServiceTests
         var second = await StartAsync("player-2");
 
         // Act
-        await _service.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
+        await _system.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(1, GetValue(GetState(first, achievement)));
@@ -379,7 +402,7 @@ public class AchievementServiceTests
             .ReturnsAsync(Out.InvalidRequest("The disk is full."));
 
         // Act
-        var output = await _service.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
+        var output = await _system.ProcessEventAsync(new TestProgressEvent(), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(output.IsSuccessful);
@@ -396,8 +419,11 @@ public class AchievementServiceTests
         return achievement;
     }
 
-    private Task<Output<IAchievementSession>> StartAsync(string playerId = PlayerId, IAchievementPlatform? platform = null)
-        => _service.StartSessionAsync(playerId, platform, TestContext.Current.CancellationToken);
+    private Task<Output<IAchievementSession>> StartAsync(string playerId = PlayerId)
+        => _system.StartSessionAsync(playerId, TestContext.Current.CancellationToken);
+
+    private void SetupPlatform()
+        => _mockPlatformProvider.Setup(provider => provider.GetPlatform(PlayerId)).Returns(_mockPlatform.Object);
 
     private void SetupSavedStates(params AchievementProgressionState[] states)
         => _mockRepository.Setup(repository => repository.GetProgressAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
