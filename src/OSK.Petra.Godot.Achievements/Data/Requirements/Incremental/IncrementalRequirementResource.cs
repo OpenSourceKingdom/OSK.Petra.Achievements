@@ -1,5 +1,4 @@
 using Godot;
-using System;
 using OSK.Petra.Achievements.Models;
 using OSK.Petra.Godot.Achievements.Data.Achievements;
 
@@ -66,7 +65,7 @@ public partial class IncrementalRequirementResource : AchievementRequirementReso
         context.SetProgress(Id, new IncrementalProgress()
         {
             RequirementId = Id, 
-            CurrentValue = Math.Clamp(currentProgress.CurrentValue + 1, 0, currentProgress.TargetValue), 
+            CurrentValue = Mathf.Clamp(currentProgress.CurrentValue + 1, 0, currentProgress.TargetValue), 
             TargetValue = currentProgress.TargetValue
         });
     }
