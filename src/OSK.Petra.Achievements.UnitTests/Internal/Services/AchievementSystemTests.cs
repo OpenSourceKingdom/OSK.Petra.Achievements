@@ -15,8 +15,8 @@ public class AchievementSystemTests
 
     private const string PlayerId = "player-1";
 
-    private readonly List<IAchievement> _achievements = [];
-    private readonly Mock<IAchievementProvider> _mockProvider;
+    private readonly List<IAchievementDefinition> _achievements = [];
+    private readonly Mock<IAchievementDefinitionProvider> _mockProvider;
     private readonly Mock<IAchievementProgressRepository> _mockRepository;
     private readonly Mock<IAchievementPlatform> _mockPlatform;
     private readonly Mock<IAchievementPlatformProvider> _mockPlatformProvider;
@@ -29,20 +29,20 @@ public class AchievementSystemTests
 
     public AchievementSystemTests()
     {
-        _mockProvider = new Mock<IAchievementProvider>();
+        _mockProvider = new Mock<IAchievementDefinitionProvider>();
         _mockRepository = new Mock<IAchievementProgressRepository>();
         _mockPlatform = new Mock<IAchievementPlatform>();
         _mockPlatformProvider = new Mock<IAchievementPlatformProvider>();
         _mockLogger = new Mock<ILogger<AchievementSystem>>();
         _mockLogger.Setup(logger => logger.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
 
-        _mockProvider.Setup(provider => provider.GetAchievementsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+        _mockProvider.Setup(provider => provider.GetDefinitionsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((long skip, long take, CancellationToken _) => Out.Page(_achievements.Skip((int)skip).Take((int)take), skip, take, _achievements.Count));
         _mockRepository.Setup(repository => repository.SaveProgressAsync(It.IsAny<string>(), It.IsAny<IReadOnlyCollection<AchievementProgressionState>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.Success());
         _mockPlatform.Setup(platform => platform.Name).Returns(AchievementPlatformName.Steam);
         _mockPlatform.Setup(platform => platform.InitializeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Out.Success());
-        _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IAchievement>(), It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()))
+        _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IReadOnlyCollection<AchievementStatePair>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.Success());
         SetupSavedStates();
         SetupPlatformStates();
@@ -141,8 +141,8 @@ public class AchievementSystemTests
     public async Task StartSessionAsync_ProviderFails_ReturnsProviderError()
     {
         // Arrange
-        _mockProvider.Setup(provider => provider.GetAchievementsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Out.InvalidRequest("Bad configuration.").AsPage<IAchievement>());
+        _mockProvider.Setup(provider => provider.GetDefinitionsAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Out.InvalidRequest("Bad configuration.").AsPage<IAchievementDefinition>());
 
         // Act
         var output = await StartAsync();
@@ -302,8 +302,8 @@ public class AchievementSystemTests
         var output = await StartAsync();
 
         // Assert
-        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(achievement,
-            It.Is<AchievementProgressionState>(state => state.CompletedTime != null), It.IsAny<CancellationToken>()), Times.Once);
+        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(
+            It.Is<IReadOnlyCollection<AchievementStatePair>>(pairs => pairs.Single().Achievement == achievement && pairs.Single().ProgressionState.CompletedTime != null), It.IsAny<CancellationToken>()), Times.Once);
         Assert.False(GetState(output, achievement).IsSyncPending);
     }
 
@@ -322,14 +322,14 @@ public class AchievementSystemTests
         // Assert
         Assert.True(output.IsSuccessful);
         Assert.True(GetState(output, achievement).IsSyncPending);
-        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IAchievement>(), It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()), Times.Never);
+        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IReadOnlyCollection<AchievementStatePair>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
     public async Task StartSessionAsync_PlatformProgressUnavailable_StartsLocalSession()
     {
         // Arrange
-        _mockPlatform.Setup(platform => platform.GetProgressAsync(It.IsAny<IReadOnlyCollection<IAchievement>>(), It.IsAny<CancellationToken>()))
+        _mockPlatform.Setup(platform => platform.GetProgressAsync(It.IsAny<IReadOnlyCollection<IAchievementDefinition>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.InvalidRequest<IReadOnlyCollection<AchievementProgressionState>>("Offline."));
         SetupPlatform();
 
@@ -521,7 +521,7 @@ public class AchievementSystemTests
             .ReturnsAsync(Out.InvalidRequest<IReadOnlyCollection<AchievementProgressionState>>("The file is corrupt."));
 
     private void SetupPlatformStates(params AchievementProgressionState[] states)
-        => _mockPlatform.Setup(platform => platform.GetProgressAsync(It.IsAny<IReadOnlyCollection<IAchievement>>(), It.IsAny<CancellationToken>()))
+        => _mockPlatform.Setup(platform => platform.GetProgressAsync(It.IsAny<IReadOnlyCollection<IAchievementDefinition>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Out.Success<IReadOnlyCollection<AchievementProgressionState>>(states));
 
     private void VerifySaves(string playerId, Times times)

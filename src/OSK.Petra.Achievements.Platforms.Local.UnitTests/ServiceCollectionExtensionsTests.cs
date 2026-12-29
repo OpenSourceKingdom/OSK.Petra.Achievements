@@ -24,7 +24,7 @@ public class ServiceCollectionExtensionsTests
     {
         _services = new ServiceCollection();
         _services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        _services.AddSingleton(Mock.Of<IAchievementProvider>());
+        _services.AddSingleton(Mock.Of<IAchievementDefinitionProvider>());
     }
 
     #endregion

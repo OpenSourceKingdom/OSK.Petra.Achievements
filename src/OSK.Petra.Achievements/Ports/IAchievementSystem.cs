@@ -1,14 +1,16 @@
+using OSK.Hexagonal.MetaData;
 using OSK.Operations.Outputs.Models;
-using System.Threading;
-using System.Threading.Tasks;
 using OSK.Petra.Achievements.Events;
 using OSK.Petra.Achievements.Models;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace OSK.Petra.Achievements.Ports;
 
 /// <summary>
 /// The entry point for tracking achievements.
 /// </summary>
+[HexagonalIntegration(HexagonalIntegrationType.LibraryProvided, HexagonalIntegrationType.ConsumerPointOfEntry)]
 public interface IAchievementSystem
 {
     /// <summary>

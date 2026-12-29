@@ -3,7 +3,7 @@ using OSK.Petra.Achievements.Models;
 namespace OSK.Petra.Achievements.Events;
 
 /// <summary>
-/// Raised when progress reaches a multiple of the achievement's <see cref="IAchievement.MilestoneInterval"/>.
+/// Raised when progress reaches a multiple of the achievement's <see cref="IAchievementDefinition.MilestoneInterval"/>.
 /// </summary>
 /// <remarks>
 /// 💡Notes:

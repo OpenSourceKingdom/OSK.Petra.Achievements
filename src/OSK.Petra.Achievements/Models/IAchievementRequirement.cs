@@ -16,13 +16,8 @@ public interface IAchievementRequirement
     /// <summary>
     /// Whether the requirement is interested in a type of event.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <param name="progressEvent">What happened in the game.</param></item>
-    /// <item><returns>True to have <see cref="ProcessEvent"/> called with the event.</returns></item>
-    /// </list>
-    /// </remarks>
+    /// <param name="progressEvent">What happened in the game.</param>
+    /// <returns>True to have <see cref="ProcessEvent"/> called with the event.</returns>
     bool CanProcess(IAchievementProgressEvent progressEvent);
 
     /// <summary>
@@ -41,12 +36,7 @@ public interface IAchievementRequirement
     /// <summary>
     /// Gets the progress that a new player starts with.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <returns>The starting progress, which doesn't have to be zero.</returns></item>
-    /// </list>
-    /// </remarks>
+    /// <returns>The starting progress, which doesn't have to be zero.</returns>
     IAchievementProgress GetInitialProgressState();
 
     /// <summary>

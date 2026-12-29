@@ -25,7 +25,7 @@ public interface IAchievementSession : IAsyncDisposable
     /// 💡Notes:
     /// <list type="bullet">
     /// <item>Progress that only counts when the session ends, or that is only kept for the session, is raised without being saved.</item>
-    /// <item><see cref="AchievementSyncFailedEvent"/> is raised when the platform couldn't be updated. The state is still saved, and it's tried again later.</item>
+    /// <item><see cref="AchievementSyncFailedEvent"/> is raised when the platform couldn't be updated. The progress is still saved, and it's tried again later.</item>
     /// </list>
     /// </remarks>
     event Action<IAchievementSystemEvent>? OnAchievementEvent;

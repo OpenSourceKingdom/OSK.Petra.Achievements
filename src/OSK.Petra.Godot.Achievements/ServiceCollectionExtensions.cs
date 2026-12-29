@@ -1,5 +1,9 @@
+using Godot;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using OSK.Petra.Achievements;
+using OSK.Petra.Achievements.Models;
+using OSK.Petra.Achievements.Options;
 using OSK.Petra.Achievements.Ports;
 using OSK.Petra.Godot.Achievements.Scripts;
 using OSK.Petra.Godot.Logging;
@@ -11,40 +15,76 @@ namespace OSK.Petra.Godot.Achievements;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
+    #region Api
+
     /// <summary>
-    /// Registers the achievement system and Godot logging.
+    /// Registers the achievement system and Godot logging, and chooses the platform that the game is running on.
     /// </summary>
     /// <remarks>
     /// 💡Notes:
     /// <list type="bullet">
-    /// <item>An <see cref="IAchievementProvider"/> must also be registered. The other overload does that for you.</item>
+    /// <item>Android uses Google Play and iOS uses Apple Game Center. Steam is used if the export preset has the custom feature "steam", because the operating system doesn't tell which store a desktop game is from.</item>
+    /// <item>Set <see cref="AchievementOptions.Platform"/> to use another platform, or null for none. Custom features aren't available in the editor, so this is also how to use Steam there.</item>
+    /// <item>Each platform must also be registered with <see cref="OSK.Petra.Achievements.ServiceCollectionExtensions.AddAchievementPlatform{TDescriptor}"/>.</item>
+    /// <item>An <see cref="IAchievementDefinitionProvider"/> must also be registered. The other overload does that for you.</item>
     /// </list>
     /// </remarks>
     /// <param name="services">The service collection to add the services to.</param>
+    /// <param name="configure">Changes the options after the platform is chosen.</param>
     /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddGodotAchievementSystem(this IServiceCollection services)
+    public static IServiceCollection AddGodotAchievementSystem(this IServiceCollection services, Action<AchievementOptions> configure = null)
     {
         services.AddGodotLogging();
-        services.AddAchievementSystem();
+        services.AddAchievementSystem(options =>
+        {
+            options.Platform = GetPlatformName();
+            configure?.Invoke(options);
+        });
 
         return services;
     }
 
     /// <summary>
-    /// Registers the achievement services along with the nodes that provide the achievements and platforms.
+    /// Registers the achievement system along with the node that provides the achievements.
     /// </summary>
+    /// <remarks>
+    /// 💡Notes:
+    /// <list type="bullet">
+    /// <item>The platform is chosen in the same way as <see cref="AddGodotAchievementSystem(IServiceCollection, Action{AchievementOptions})"/>.</item>
+    /// </list>
+    /// </remarks>
     /// <param name="services">The service collection to add the services to.</param>
-    /// <param name="achievementProvider">The node with the game's achievements.</param>
-    /// <param name="platformProvider">The node with the game's platforms, or null to use a registered <see cref="IAchievementPlatform"/> if there is one.</param>
+    /// <param name="definitionProvider">The node with the game's achievements.</param>
+    /// <param name="configure">Changes the options after the platform is chosen.</param>
     /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddGodotAchievementSystem(this IServiceCollection services, AchievementProvider achievementProvider, AchievementPlatformProvider platformProvider = null)
+    public static IServiceCollection AddGodotAchievementSystem(this IServiceCollection services, AchievementDefinitionProvider definitionProvider, Action<AchievementOptions> configure = null)
     {
-        services.AddSingleton<IAchievementProvider>(achievementProvider);
-        if (platformProvider is not null)
+        services.AddSingleton<IAchievementDefinitionProvider>(definitionProvider);
+
+        return services.AddGodotAchievementSystem(configure);
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static AchievementPlatformName? GetPlatformName()
+    {
+        if (OS.HasFeature("steam"))
         {
-            services.AddSingleton<IAchievementPlatformProvider>(platformProvider);
+            return AchievementPlatformName.Steam;
+        }
+        if (OS.HasFeature("android"))
+        {
+            return AchievementPlatformName.GooglePlay;
+        }
+        if (OS.HasFeature("ios"))
+        {
+            return AchievementPlatformName.AppleGameCenter;
         }
 
-        return services.AddGodotAchievementSystem();
+        return null;
     }
+
+    #endregion
 }

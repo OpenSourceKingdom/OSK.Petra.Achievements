@@ -13,7 +13,7 @@ using OSK.Petra.Achievements.Ports;
 
 namespace OSK.Petra.Achievements.Internal.Services;
 
-internal partial class AchievementSystem(IAchievementProvider achievementProvider, IAchievementProgressRepository repository,
+internal partial class AchievementSystem(IAchievementDefinitionProvider definitionProvider, IAchievementProgressRepository repository,
     IAchievementPlatformProvider platformProvider, IServiceProvider services, ILogger<AchievementSystem> logger) : IAchievementSystem
 {
     #region Variables
@@ -46,7 +46,7 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
             }
 
             var session = createOutput.Data;
-            await session.SyncAsync(cancellationToken);
+            await session.SyncAsync(completedOnly: false, cancellationToken);
 
             _sessions[playerId] = session;
             started = true;
@@ -93,9 +93,9 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
 
     private async Task<Output<AchievementSession>> CreateSessionAsync(string playerId, CancellationToken cancellationToken)
     {
-        var achievementsOutput = await PageHelper.ExecuteAsync<IAchievement, IAchievement>(
-            (skip, take, ct) => achievementProvider.GetAchievementsAsync(skip, take, ct),
-            (page, _) => Task.FromResult(Out.Success<ICollection<IAchievement>>([.. page])),
+        var achievementsOutput = await PageHelper.ExecuteAsync<IAchievementDefinition, IAchievementDefinition>(
+            (skip, take, ct) => definitionProvider.GetDefinitionsAsync(skip, take, ct),
+            (page, _) => Task.FromResult(Out.Success<ICollection<IAchievementDefinition>>([.. page])),
             cancellationToken: cancellationToken);
         if (!achievementsOutput.IsSuccessful)
         {
@@ -109,7 +109,7 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
         }
 
         var platform = platformProvider.GetPlatform(playerId);
-        IAchievement[] achievements = platform is null
+        IAchievementDefinition[] achievements = platform is null
             ? [.. achievementsOutput.Data]
             : [.. achievementsOutput.Data.Where(achievement => IsAvailable(achievement, platform.Name))];
         IReadOnlyCollection<AchievementProgressionState> platformStates = [];
@@ -154,11 +154,11 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
     }
 
     // Checking the ids instead of asking the platform also works while the player is offline
-    private static bool IsAvailable(IAchievement achievement, AchievementPlatformName platformName)
+    private static bool IsAvailable(IAchievementDefinition achievement, AchievementPlatformName platformName)
         => achievement.ExternalIds.TryGetValue(platformName, out var externalId) && !string.IsNullOrWhiteSpace(externalId);
 
     private static async Task<Output<IReadOnlyCollection<AchievementProgressionState>>> GetPlatformProgressAsync(IAchievementPlatform platform,
-        IReadOnlyCollection<IAchievement> achievements, CancellationToken cancellationToken)
+        IReadOnlyCollection<IAchievementDefinition> achievements, CancellationToken cancellationToken)
     {
         var initializeOutput = await platform.InitializeAsync(cancellationToken);
         return initializeOutput.IsSuccessful
@@ -166,7 +166,7 @@ internal partial class AchievementSystem(IAchievementProvider achievementProvide
             : initializeOutput.As<IReadOnlyCollection<AchievementProgressionState>>();
     }
 
-    private static List<AchievementEntry> CreateEntries(IAchievement[] achievements, IReadOnlyCollection<AchievementProgressionState> savedStates,
+    private static List<AchievementEntry> CreateEntries(IAchievementDefinition[] achievements, IReadOnlyCollection<AchievementProgressionState> savedStates,
         IReadOnlyCollection<AchievementProgressionState> platformStates, out List<AchievementProgressionState> platformChanges)
     {
         var savedLookup = savedStates.ToDictionary(state => state.AchievementId);

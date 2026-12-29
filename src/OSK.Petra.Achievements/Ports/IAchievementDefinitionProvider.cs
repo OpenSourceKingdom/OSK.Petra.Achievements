@@ -1,3 +1,4 @@
+using OSK.Hexagonal.MetaData;
 using OSK.Operations.Outputs.Models;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,7 +9,8 @@ namespace OSK.Petra.Achievements.Ports;
 /// <summary>
 /// Provides the achievements that are configured for the game.
 /// </summary>
-public interface IAchievementProvider
+[HexagonalIntegration(HexagonalIntegrationType.ConsumerRequired)]
+public interface IAchievementDefinitionProvider
 {
     /// <summary>
     /// Gets a page of achievements.
@@ -24,5 +26,5 @@ public interface IAchievementProvider
     /// <param name="take">The most achievements to return.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The page, or an error that stops the session from starting.</returns>
-    Task<PaginatedOutput<IAchievement>> GetAchievementsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default);
+    Task<PaginatedOutput<IAchievementDefinition>> GetDefinitionsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default);
 }

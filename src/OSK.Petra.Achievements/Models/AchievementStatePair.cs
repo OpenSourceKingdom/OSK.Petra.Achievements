@@ -8,7 +8,7 @@ public record AchievementStatePair
     /// <summary>
     /// The achievement as it's configured in the game.
     /// </summary>
-    public required IAchievement Achievement { get; init; }
+    public required IAchievementDefinition Achievement { get; init; }
 
     /// <summary>
     /// The player's progress.

@@ -64,10 +64,10 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
 
         RaiseEvents(events);
 
-        // Platforms often limit how many updates they accept, so other progress waits for the next completion or the end of the session
+        // Platforms often limit how many updates they accept, so other progress waits for the end of the session
         if (events.OfType<AchievementCompletedEvent>().Any())
         {
-            await SyncAsync(cancellationToken);
+            await SyncAsync(completedOnly: true, cancellationToken);
         }
 
         return Out.Success();
@@ -106,7 +106,7 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
         try
         {
             RaiseEvents(events);
-            await SyncAsync(cancellationToken);
+            await SyncAsync(completedOnly: false, cancellationToken);
         }
         finally
         {
@@ -125,9 +125,11 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
     #region Api
 
     /// <summary>
-    /// Sends every saved state to the platform that it doesn't have yet.
+    /// Sends the saved states to the platform that it doesn't have yet, in a single update.
     /// </summary>
-    public async Task SyncAsync(CancellationToken cancellationToken = default)
+    /// <param name="completedOnly">Whether to only send completed achievements, and leave other progress for later.</param>
+    /// <param name="cancellationToken">Cancels the update.</param>
+    public async Task SyncAsync(bool completedOnly, CancellationToken cancellationToken = default)
     {
         if (platform is null)
         {
@@ -139,21 +141,23 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
         await _syncLock.WaitAsync(cancellationToken);
         try
         {
-            var syncedStates = new List<(AchievementEntry Entry, AchievementProgressionState State)>();
-            foreach (var (entry, state) in await GetPendingStatesAsync(cancellationToken))
+            var pendingStates = await GetPendingStatesAsync(completedOnly, cancellationToken);
+            if (pendingStates.Length is 0)
             {
-                var updateOutput = await platform.UpdateAchievementProgressAsync(entry.Achievement, state, cancellationToken);
-                if (updateOutput.IsSuccessful)
-                {
-                    syncedStates.Add((entry, state));
-                    continue;
-                }
-
-                LogSyncFailedWarning(logger, entry.Achievement.Id, platform.Name, updateOutput.GetErrorString());
-                events.Add(new AchievementSyncFailedEvent(CreatePair(entry, state), updateOutput));
+                return;
             }
 
-            await MarkSyncedAsync(syncedStates, cancellationToken);
+            AchievementStatePair[] pairs = [.. pendingStates.Select(pending => CreatePair(pending.Entry, pending.State))];
+            var updateOutput = await platform.UpdateAchievementProgressAsync(pairs, cancellationToken);
+            if (updateOutput.IsSuccessful)
+            {
+                await MarkSyncedAsync(pendingStates, cancellationToken);
+            }
+            else
+            {
+                LogSyncFailedWarning(logger, pairs.Length, platform.Name, updateOutput.GetErrorString());
+                events.Add(new AchievementSyncFailedEvent(pairs, updateOutput));
+            }
         }
         finally
         {
@@ -299,12 +303,14 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
             .Select(entry => new AchievementChange(entry, entry.Current with { Unlocked = true }, ShouldSave: true))];
     }
 
-    private async Task<(AchievementEntry Entry, AchievementProgressionState State)[]> GetPendingStatesAsync(CancellationToken cancellationToken)
+    private async Task<(AchievementEntry Entry, AchievementProgressionState State)[]> GetPendingStatesAsync(bool completedOnly, CancellationToken cancellationToken)
     {
         await _stateLock.WaitAsync(cancellationToken);
         try
         {
-            return [.. entries.Where(entry => entry.Saved.IsSyncPending).Select(entry => (entry, entry.Saved))];
+            return [.. entries
+                .Where(entry => entry.Saved.IsSyncPending && (!completedOnly || entry.Saved.CompletedTime.HasValue))
+                .Select(entry => (entry, entry.Saved))];
         }
         finally
         {
@@ -312,7 +318,7 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
         }
     }
 
-    private async Task MarkSyncedAsync(List<(AchievementEntry Entry, AchievementProgressionState State)> syncedStates, CancellationToken cancellationToken)
+    private async Task MarkSyncedAsync((AchievementEntry Entry, AchievementProgressionState State)[] syncedStates, CancellationToken cancellationToken)
     {
         await _stateLock.WaitAsync(cancellationToken);
         try
@@ -363,7 +369,7 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
     private static AchievementStatePair CreatePair(AchievementEntry entry, AchievementProgressionState state)
         => new() { Achievement = entry.Achievement, ProgressionState = state };
 
-    private static int GetMilestone(IAchievement achievement, AchievementProgressionState state)
+    private static int GetMilestone(IAchievementDefinition achievement, AchievementProgressionState state)
     {
         var interval = (int)achievement.MilestoneInterval;
         if (interval is 0 || achievement.Visibility is AchievementVisibility.Secret)
@@ -402,8 +408,8 @@ internal partial class AchievementSession(string playerId, IReadOnlyCollection<A
     [LoggerMessage(eventId: 1, level: LogLevel.Error, "Achievement progress could not be saved. Error: {error}")]
     private static partial void LogSaveFailedError(ILogger logger, string error);
 
-    [LoggerMessage(eventId: 2, level: LogLevel.Warning, "Achievement {achievementId} could not be updated on {platformName}, and will be tried again later. Error: {error}")]
-    private static partial void LogSyncFailedWarning(ILogger logger, Guid achievementId, AchievementPlatformName platformName, string error);
+    [LoggerMessage(eventId: 2, level: LogLevel.Warning, "{achievementCount} achievements could not be updated on {platformName}, and will be tried again later. Error: {error}")]
+    private static partial void LogSyncFailedWarning(ILogger logger, int achievementCount, AchievementPlatformName platformName, string error);
 
     #endregion
 }

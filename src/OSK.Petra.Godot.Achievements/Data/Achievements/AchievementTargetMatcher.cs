@@ -15,12 +15,7 @@ public abstract partial class AchievementTargetMatcher: Resource
     /// <summary>
     /// Whether a target counts.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <param name="target">What the event happened to.</param></item>
-    /// </list>
-    /// </remarks>
+    /// <param name="target">What the event happened to.</param>
     public abstract bool MatchesTarget(IAchievementTarget target);
 
     #endregion

@@ -6,7 +6,7 @@ namespace OSK.Petra.Achievements.Models;
 /// <summary>
 /// An achievement as it's configured in the game.
 /// </summary>
-public interface IAchievement
+public interface IAchievementDefinition
 {
     /// <summary>
     /// Identifies the achievement in saved progress, so it can't change once the game is released.

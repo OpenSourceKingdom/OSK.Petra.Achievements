@@ -12,5 +12,5 @@ public partial class AchievementInformationResource : Resource
 	/// Every achievement, including ones that are only on some platforms.
 	/// </summary>
 	[Export]
-	public AchievementResource[] Achievements { get; set; }
+	public AchievementDefinitionResource[] Achievements { get; set; }
 }

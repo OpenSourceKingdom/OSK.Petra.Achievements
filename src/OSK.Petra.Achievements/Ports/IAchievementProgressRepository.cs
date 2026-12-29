@@ -1,14 +1,16 @@
+using OSK.Hexagonal.MetaData;
 using OSK.Operations.Outputs.Models;
+using OSK.Petra.Achievements.Models;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Achievements.Ports;
 
 /// <summary>
 /// Stores the progress of players on their device.
 /// </summary>
+[HexagonalIntegration(HexagonalIntegrationType.LibraryProvided, HexagonalIntegrationType.ConsumerOptional, HexagonalIntegrationType.IntegrationOptional)]
 public interface IAchievementProgressRepository
 {
     /// <summary>

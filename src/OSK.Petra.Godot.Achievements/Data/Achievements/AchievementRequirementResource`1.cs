@@ -7,13 +7,8 @@ namespace OSK.Petra.Godot.Achievements.Data.Achievements;
 /// <summary>
 /// The base for requirements that use one type of event and progress.
 /// </summary>
-/// <remarks>
-/// 💡Notes:
-/// <list type="bullet">
-/// <item>## <typeparam name="TProgressEvent">The events that can count.</typeparam></item>
-/// <item><typeparam name="TProgress">The progress that's saved.</typeparam></item>
-/// </list>
-/// </remarks>
+/// <typeparam name="TProgressEvent">The events that can count.</typeparam>
+/// <typeparam name="TProgress">The progress that's saved.</typeparam>
 [Tool]
 public abstract partial class AchievementRequirementResource<TProgressEvent, TProgress> : AchievementRequirementResource
     where TProgressEvent : IAchievementProgressEvent
@@ -41,14 +36,9 @@ public abstract partial class AchievementRequirementResource<TProgressEvent, TPr
     /// <summary>
     /// Updates the progress for an event, with <see cref="AchievementProgressionContext.SetProgress"/>.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <param name="context">Used to set the new progress.</param></item>
-    /// <item><param name="progressEvent">What happened in the game.</param></item>
-    /// <item><param name="currentProgress">The progress before the event.</param></item>
-    /// </list>
-    /// </remarks>
+    /// <param name="context">Used to set the new progress.</param>
+    /// <param name="progressEvent">What happened in the game.</param>
+    /// <param name="currentProgress">The progress before the event.</param>
     protected abstract void ProcessRequirement(AchievementProgressionContext context, TProgressEvent progressEvent, TProgress currentProgress);
 
     #endregion

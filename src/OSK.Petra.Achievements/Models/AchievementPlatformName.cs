@@ -57,12 +57,7 @@ public readonly struct AchievementPlatformName : IEquatable<AchievementPlatformN
     /// <summary>
     /// Creates a name.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <param name="name">The name of the platform. A blank name becomes <see cref="Unknown"/>.</param></item>
-    /// </list>
-    /// </remarks>
+    /// <param name="name">The name of the platform. A blank name becomes <see cref="Unknown"/>.</param>
     public AchievementPlatformName(string name)
     {
         Name = string.IsNullOrWhiteSpace(name)

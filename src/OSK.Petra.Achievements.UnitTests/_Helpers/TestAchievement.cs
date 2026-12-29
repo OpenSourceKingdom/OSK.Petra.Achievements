@@ -2,9 +2,9 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Achievements.UnitTests._Helpers;
 
-public class TestAchievement(params TestRequirement[] requirements) : IAchievement
+public class TestAchievement(params TestRequirement[] requirements) : IAchievementDefinition
 {
-    #region IAchievement
+    #region IAchievementDefinition
 
     public Guid Id { get; init; } = Guid.NewGuid();
 

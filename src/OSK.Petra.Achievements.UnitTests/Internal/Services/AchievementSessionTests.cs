@@ -291,6 +291,22 @@ public class AchievementSessionTests
         VerifyPlatformUpdates(achievement, Times.Never());
     }
 
+    [Fact]
+    public async Task ProcessEventAsync_OneAchievementCompleted_LeavesOtherProgressForEndOfSession()
+    {
+        // Arrange
+        var completed = AddAchievement(new TestAchievement(new TestRequirement(1)));
+        var inProgress = AddAchievement(new TestAchievement(new TestRequirement(5)));
+
+        // Act
+        await ProcessAsync();
+
+        // Assert
+        VerifyPlatformUpdates(completed, Times.Once());
+        VerifyPlatformUpdates(inProgress, Times.Never());
+        Assert.True(_savedStates[inProgress.Id].IsSyncPending);
+    }
+
     [Theory]
     [InlineData(AchievementSessionCompletionBehavior.OnSuccess)]
     [InlineData(AchievementSessionCompletionBehavior.OnFailure)]
@@ -648,13 +664,13 @@ public class AchievementSessionTests
     public async Task SyncAsync_NothingPending_DoesNotUpdatePlatform()
     {
         // Arrange
-        var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)));
+        AddAchievement(new TestAchievement(new TestRequirement(5)));
 
         // Act
-        await _session.SyncAsync(TestContext.Current.CancellationToken);
+        await _session.SyncAsync(completedOnly: false, TestContext.Current.CancellationToken);
 
         // Assert
-        VerifyPlatformUpdates(achievement, Times.Never());
+        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IReadOnlyCollection<AchievementStatePair>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -663,7 +679,7 @@ public class AchievementSessionTests
         // Arrange
         var achievement = AddAchievement(new TestAchievement(new TestRequirement(5)));
         await ProcessAsync();
-        _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IAchievement>(), It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()))
+        _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IReadOnlyCollection<AchievementStatePair>>(), It.IsAny<CancellationToken>()))
             .Returns(async () =>
             {
                 await ProcessAsync();
@@ -671,7 +687,7 @@ public class AchievementSessionTests
             });
 
         // Act
-        await _session.SyncAsync(TestContext.Current.CancellationToken);
+        await _session.SyncAsync(completedOnly: false, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(2, GetValue(_savedStates[achievement.Id]));
@@ -679,21 +695,38 @@ public class AchievementSessionTests
     }
 
     [Fact]
-    public async Task SyncAsync_OneAchievementFails_StillSendsTheOthers()
+    public async Task SyncAsync_SeveralPending_SendsThemInOneUpdate()
     {
         // Arrange
-        var failing = AddAchievement(new TestAchievement(new TestRequirement(5)));
-        var working = AddAchievement(new TestAchievement(new TestRequirement(5)));
+        var first = AddAchievement(new TestAchievement(new TestRequirement(5)));
+        var second = AddAchievement(new TestAchievement(new TestRequirement(5)));
         await ProcessAsync();
-        _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(failing, It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Out.DataNotFound("Unknown achievement."));
 
         // Act
-        await _session.SyncAsync(TestContext.Current.CancellationToken);
+        await _session.SyncAsync(completedOnly: false, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.True(_savedStates[failing.Id].IsSyncPending);
-        Assert.False(_savedStates[working.Id].IsSyncPending);
+        _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(It.Is<IReadOnlyCollection<AchievementStatePair>>(pairs => pairs.Count == 2), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.False(_savedStates[first.Id].IsSyncPending);
+        Assert.False(_savedStates[second.Id].IsSyncPending);
+    }
+
+    [Fact]
+    public async Task SyncAsync_PlatformFails_KeepsAllPendingAndRaisesOneEvent()
+    {
+        // Arrange
+        var first = AddAchievement(new TestAchievement(new TestRequirement(5)));
+        var second = AddAchievement(new TestAchievement(new TestRequirement(5)));
+        await ProcessAsync();
+        SetupPlatform(succeeds: false);
+
+        // Act
+        await _session.SyncAsync(completedOnly: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(_savedStates[first.Id].IsSyncPending);
+        Assert.True(_savedStates[second.Id].IsSyncPending);
+        Assert.Equal([first, second], Assert.Single(_events.OfType<AchievementSyncFailedEvent>()).Achievements.Select(pair => pair.Achievement));
     }
 
     #endregion
@@ -742,11 +775,11 @@ public class AchievementSessionTests
             });
 
     private void SetupPlatform(bool succeeds)
-        => _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IAchievement>(), It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()))
+        => _mockPlatform.Setup(platform => platform.UpdateAchievementProgressAsync(It.IsAny<IReadOnlyCollection<AchievementStatePair>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(succeeds ? Out.Success() : Out.InvalidRequest("Offline."));
 
     private void VerifyPlatformUpdates(TestAchievement achievement, Times times)
-        => _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(achievement, It.IsAny<AchievementProgressionState>(), It.IsAny<CancellationToken>()), times);
+        => _mockPlatform.Verify(platform => platform.UpdateAchievementProgressAsync(It.Is<IReadOnlyCollection<AchievementStatePair>>(pairs => pairs.Any(pair => pair.Achievement == achievement)), It.IsAny<CancellationToken>()), times);
 
     #endregion
 }

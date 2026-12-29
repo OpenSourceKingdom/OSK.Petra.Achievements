@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OSK.Petra.Achievements.Internal.Services;
+using OSK.Petra.Achievements.Models;
 using OSK.Petra.Achievements.Ports;
+using OSK.Petra.Achievements.UnitTests._Helpers;
 
 namespace OSK.Petra.Achievements.UnitTests;
 
@@ -21,7 +23,7 @@ public class ServiceCollectionExtensionsTests
     {
         _services = new ServiceCollection();
         _services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        _services.AddSingleton(Mock.Of<IAchievementProvider>());
+        _services.AddSingleton(Mock.Of<IAchievementDefinitionProvider>());
     }
 
     #endregion
@@ -57,23 +59,9 @@ public class ServiceCollectionExtensionsTests
         Assert.Same(repository, provider.GetRequiredService<IAchievementProgressRepository>());
     }
 
-    [Fact]
-    public void AddAchievementSystem_PlatformRegistered_ProvidesItForPlayers()
-    {
-        // Arrange
-        var platform = Mock.Of<IAchievementPlatform>();
-        _services.AddSingleton(platform);
-
-        // Act
-        _services.AddAchievementSystem();
-
-        // Assert
-        using var provider = _services.BuildServiceProvider();
-        Assert.Same(platform, provider.GetRequiredService<IAchievementPlatformProvider>().GetPlatform("player-1"));
-    }
 
     [Fact]
-    public void AddAchievementSystem_NoPlatformRegistered_ProvidesNoPlatform()
+    public void AddAchievementSystem_NoPlatformChosen_ProvidesNoPlatform()
     {
         // Arrange
 
@@ -98,6 +86,37 @@ public class ServiceCollectionExtensionsTests
         // Assert
         using var provider = _services.BuildServiceProvider();
         Assert.Same(platformProvider, provider.GetRequiredService<IAchievementPlatformProvider>());
+    }
+
+    #endregion
+
+    #region AddAchievementPlatform
+
+    [Fact]
+    public void AddAchievementPlatform_ChosenPlatform_ProvidesItForPlayers()
+    {
+        // Arrange
+        _services.AddAchievementSystem(options => options.Platform = AchievementPlatformName.Steam);
+
+        // Act
+        _services.AddAchievementPlatform<TestPlatformDescriptor>();
+
+        // Assert
+        using var provider = _services.BuildServiceProvider(validateScopes: true);
+        Assert.IsType<TestPlatform>(provider.GetRequiredService<IAchievementPlatformProvider>().GetPlatform("player-1"));
+    }
+
+    [Fact]
+    public void AddAchievementPlatform_AddedTwice_RegistersItOnce()
+    {
+        // Arrange
+        _services.AddAchievementPlatform<TestPlatformDescriptor>();
+
+        // Act
+        _services.AddAchievementPlatform<TestPlatformDescriptor>();
+
+        // Assert
+        Assert.Single(_services, service => service.ServiceType == typeof(IAchievementPlatformDescriptor));
     }
 
     #endregion

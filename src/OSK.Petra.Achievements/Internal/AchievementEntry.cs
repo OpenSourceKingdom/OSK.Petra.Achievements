@@ -2,9 +2,9 @@ using OSK.Petra.Achievements.Models;
 
 namespace OSK.Petra.Achievements.Internal;
 
-internal class AchievementEntry(IAchievement achievement, AchievementProgressionState savedState)
+internal class AchievementEntry(IAchievementDefinition achievement, AchievementProgressionState savedState)
 {
-    public IAchievement Achievement => achievement;
+    public IAchievementDefinition Achievement => achievement;
 
     /// <summary>
     /// What the repository has.

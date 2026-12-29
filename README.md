@@ -18,12 +18,13 @@ There are no packages for Steam, Google Play or Apple Game Center yet. See [Plat
 
 - `IAchievementSystem`: The entry point. It starts a session for a player.
 - `IAchievementSession`: Tracks one player's achievements while they play something, such as a match, a level or a menu.
-- `IAchievement`: An achievement as it's configured in the game, with the requirements to complete it.
+- `IAchievementDefinition`: An achievement as it's configured in the game, with the requirements to complete it.
 - `IAchievementRequirement`: Something the player has to do. It decides which events count, and updates the progress.
 - `IAchievementProgressEvent`: Something that happened in the game, such as defeating an enemy.
-- `IAchievementProvider`: Provides the game's achievements.
+- `IAchievementDefinitionProvider`: Provides the achievements that are configured for the game.
 - `IAchievementProgressRepository`: Saves progress on the player's device.
 - `IAchievementPlatform`: Connects a platform such as Steam. It's optional.
+- `IAchievementPlatformDescriptor`: Describes a platform, so that it's only created when the game is running on it.
 
 ## Getting started
 
@@ -53,12 +54,12 @@ public class DefeatEnemies(Guid id, string enemyType, int amount) : IAchievement
 }
 ```
 
-Implement `IAchievement` with a class of your own, and provide your achievements:
+Implement `IAchievementDefinition` with a class of your own, and provide your achievements:
 
 ```csharp
-public class MyAchievementProvider : IAchievementProvider
+public class MyAchievementDefinitionProvider : IAchievementDefinitionProvider
 {
-    private readonly IAchievement[] _achievements =
+    private readonly IAchievementDefinition[] _achievements =
     [
         new MyAchievement
         {
@@ -70,7 +71,7 @@ public class MyAchievementProvider : IAchievementProvider
         }
     ];
 
-    public Task<PaginatedOutput<IAchievement>> GetAchievementsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default)
+    public Task<PaginatedOutput<IAchievementDefinition>> GetDefinitionsAsync(long skip = 0, long take = 100, CancellationToken cancellationToken = default)
         => Task.FromResult(Out.Page(_achievements.Skip((int)skip).Take((int)take), skip, take, _achievements.Length));
 }
 ```
@@ -81,7 +82,7 @@ Register the services. Logging is required as well:
 services.AddLogging();
 services.AddAchievementSystem();
 services.AddLocalAchievementStorage(saveDirectory);
-services.AddSingleton<IAchievementProvider, MyAchievementProvider>();
+services.AddSingleton<IAchievementDefinitionProvider, MyAchievementDefinitionProvider>();
 ```
 
 Then start a session, report what happens, and end it:
@@ -172,16 +173,31 @@ To save progress somewhere else, register your own `IAchievementProgressReposito
 
 ## Platforms
 
-Implement `IAchievementPlatform` for each platform, and register the one that the game is running on:
+For each platform that the game supports, implement `IAchievementPlatform` and add a descriptor for it. The constructor of the
+platform can use any registered service:
 
 ```csharp
-services.AddSingleton<IAchievementPlatform, MySteamPlatform>();
+public class SteamPlatformDescriptor : AchievementPlatformDescriptor<SteamPlatform>
+{
+    public override AchievementPlatformName PlatformName => AchievementPlatformName.Steam;
+}
 ```
 
+Then register the platforms, and choose the one that the game is running on:
+
+```csharp
+services.AddAchievementSystem(options => options.Platform = AchievementPlatformName.Steam);
+services.AddAchievementPlatform<SteamPlatformDescriptor>();
+services.AddAchievementPlatform<GooglePlayPlatformDescriptor>();
+```
+
+- Only the chosen platform is created, so the others don't have to work on the device. SDKs that can't be compiled for a device
+  still have to be left out of that build.
+- If the chosen platform isn't registered or can't be created, an error is logged and progress is only saved on the device.
 - Only achievements with an id for the platform in `ExternalIds` are tracked. Without a platform, all of them are.
-- Progress is saved on the device first. The platform is updated when an achievement is completed, and when a session starts or
-  ends.
-- If an update fails, an `AchievementSyncFailedEvent` is raised and it's tried again later, including in the next session.
+- Progress is saved on the device first, and sent to the platform in one update when the session ends. Completed achievements are
+  sent right away, so that the player sees them when they earn them.
+- If an update fails, an `AchievementSyncFailedEvent` is raised and it's tried again later, such as when the next session starts.
 - If the platform can't be reached when a session starts, that session is only saved on the device.
 - An achievement that's completed on the platform is also completed on the device.
 - A warning is logged if an achievement can't be unlocked because the platform doesn't have its prerequisite.
@@ -201,17 +217,32 @@ These events count for every active session. To update a single player, call `Pr
 
 ## Godot
 
-1. Create an `AchievementResource` for each achievement, and add requirements to it. `IncrementalRequirementResource` counts
+1. Create an `AchievementDefinitionResource` for each achievement, and add requirements to it. `IncrementalRequirementResource` counts
    events until a number is reached. Extend `AchievementRequirementResource<TProgressEvent, TProgress>` for anything else.
 2. To only count certain targets, set a `StandardTargetMatcher` on the requirement, with the tags or resources that count.
-3. List the achievements in an `AchievementInformationResource`, and set it on an `AchievementProvider` node.
-4. To use a platform, extend `AchievementPlatform`, and list your platform nodes in an `AchievementPlatformProvider` node.
-   The first one that's supported where the game is running is used.
-5. Register the nodes and where to save:
+3. List the achievements in an `AchievementInformationResource`, and set it on an `AchievementDefinitionProvider` node.
+4. Register the node, where to save, and the platforms that the game supports:
 
 ```csharp
-services.AddGodotAchievementSystem(achievementProvider, platformProvider);
+services.AddGodotAchievementSystem(definitionProvider);
 services.AddLocalAchievementStorage(ProjectSettings.GlobalizePath("user://Achievements"));
+services.AddAchievementPlatform<GooglePlayPlatformDescriptor>();
+services.AddAchievementPlatform<GameCenterPlatformDescriptor>();
+```
+
+The platform is chosen when the game starts:
+
+| Where the game is running | Platform |
+|---|---|
+| An export with the custom feature `steam` | Steam |
+| Android | Google Play |
+| iOS | Apple Game Center |
+| Anywhere else | None, so progress is only saved on the device |
+
+To choose it yourself, such as for another store or to use Steam in the editor, set the option:
+
+```csharp
+services.AddGodotAchievementSystem(definitionProvider, options => options.Platform = AchievementPlatformName.Steam);
 ```
 
 `IncrementalRequirementResource` counts events that implement `IIncrementalAchievementEvent`. Each event counts as one:

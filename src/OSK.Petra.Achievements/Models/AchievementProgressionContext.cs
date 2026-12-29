@@ -31,14 +31,9 @@ public class AchievementProgressionContext(IAchievementProgressEvent achievement
     /// <summary>
     /// Gets the current progress of a requirement.
     /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>## <param name="requirementId">The requirement, which must belong to the achievement being updated.</param></item>
-    /// <item><param name="progress">The progress, if it was found.</param></item>
-    /// <item><returns>Whether the requirement was found.</returns></item>
-    /// </list>
-    /// </remarks>
+    /// <param name="requirementId">The requirement, which must belong to the achievement being updated.</param>
+    /// <param name="progress">The progress, if it was found.</param>
+    /// <returns>Whether the requirement was found.</returns>
     public bool TryGetProgress(Guid requirementId, [NotNullWhen(true)] out IAchievementProgress? progress)
         => AchievementProgresses.TryGetValue(requirementId, out progress);
 

@@ -1,3 +1,5 @@
+using OSK.Hexagonal.MetaData;
+
 namespace OSK.Petra.Achievements.Ports;
 
 /// <summary>
@@ -6,10 +8,11 @@ namespace OSK.Petra.Achievements.Ports;
 /// <remarks>
 /// 💡Notes:
 /// <list type="bullet">
-/// <item>By default every player uses the registered <see cref="IAchievementPlatform"/>, or only saves locally if there isn't one.</item>
+/// <item>By default, every player uses the platform from <see cref="Options.AchievementOptions.Platform"/>, or only saves locally if it isn't set.</item>
 /// <item>If the game has several local players, register your own. Otherwise they all update the achievements of whoever is signed in to the platform.</item>
 /// </list>
 /// </remarks>
+[HexagonalIntegration(HexagonalIntegrationType.LibraryProvided, HexagonalIntegrationType.ConsumerOptional, HexagonalIntegrationType.IntegrationOptional)]
 public interface IAchievementPlatformProvider
 {
     /// <summary>

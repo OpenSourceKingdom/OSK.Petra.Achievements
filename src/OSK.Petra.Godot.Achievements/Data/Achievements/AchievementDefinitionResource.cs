@@ -18,7 +18,7 @@ namespace OSK.Petra.Godot.Achievements.Data.Achievements;
 /// </remarks>
 [Tool]
 [GlobalClass]
-public partial class AchievementResource : Resource, IAchievement
+public partial class AchievementDefinitionResource : Resource, IAchievementDefinition
 {
     #region Variables
 
@@ -32,7 +32,7 @@ public partial class AchievementResource : Resource, IAchievement
     public Texture2D Icon { get; set; }
 
     [Export]
-    private AchievementResource[] _prerequisiteAchievements { get; set; }
+    private AchievementDefinitionResource[] _prerequisiteAchievements { get; set; }
 
     [Export]
     private AchievementPlatformIdResource[] _ahievementPlatformExternalIds { get; set; }
@@ -49,7 +49,7 @@ public partial class AchievementResource : Resource, IAchievement
 
     #endregion
 
-    #region IAchievement
+    #region IAchievementDefinition
 
     /// <inheritdoc/>
     [Export]
@@ -129,7 +129,7 @@ public partial class AchievementResource : Resource, IAchievement
     /// <summary>
     /// Creates an achievement, with a new id if it doesn't have one.
     /// </summary>
-    public AchievementResource()
+    public AchievementDefinitionResource()
     {
         CallDeferred(nameof(Initialize));
     }
