@@ -4,6 +4,7 @@
   <Folder Name="/Platforms/" />
   <Folder Name="/Platforms/Local/">
     <Project Path="OSK.Petra.Achievements.Platforms.Local/OSK.Petra.Achievements.Platforms.Local.csproj" />
+    <Project Path="OSK.Petra.Achievements.Platforms.Local.UnitTests/OSK.Petra.Achievements.Platforms.Local.UnitTests.csproj" />
   </Folder>
   <Project Path="OSK.Petra.Achievements.UnitTests/OSK.Petra.Achievements.UnitTests.csproj" />
 </Solution>
